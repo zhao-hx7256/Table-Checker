@@ -149,7 +149,8 @@
   /* 录屏案例：让 iframe 退成绝对定位（不再撑高度），由视频按自己的比例决定舞台多高。
      否则 16:10 的舞台里装 1.79:1 的画面，上下会各空出一条黑边。 */
   .stage.vm #sys { position: absolute; inset: 0; height: 100%; }
-  .stage.vm #vid { position: relative; inset: auto; height: auto; }
+  /* aspect-ratio 兜底：元数据没到时先用画面的比例占位，免得舞台高度先塌一下再弹开 */
+  .stage.vm #vid { position: relative; inset: auto; height: auto; aspect-ratio: 1440 / 804; }
   .ext-btn[hidden] { display: none; }
   /* 录屏没播时中间那个大播放键：原生 controls 只在底部有个小三角，第一次看容易找不到 */
   .vplay {
@@ -299,7 +300,7 @@
     <div class="stage">
       <iframe id="sys" src="system.html" title="模拟业务系统"></iframe>
       <!-- 真实站点录屏：这两个站点禁止被 iframe 嵌入，只能退而求其次放录屏 -->
-      <video id="vid" controls playsinline preload="none" hidden></video>
+      <video id="vid" controls playsinline preload="metadata" hidden></video>
       <button class="vplay" id="vplay" type="button" hidden>
         <i></i><span id="vplayTxt">播放这段录屏</span>
       </button>
