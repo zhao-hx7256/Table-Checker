@@ -822,7 +822,9 @@
     state.ui.setSession(previewSessionInfo());
 
     state.previewUI.refresh();
-    state.previewUI.toast(`已清空 ${r.dropped} 条自动采集，保留 ${r.kept} 条人工结果`);
+    state.previewUI.toast(
+      `已清空 ${r.dropped} 条、本页重新采过；保留 ${r.kept} 条人工结果，其他页要重新翻`
+    );
     refreshPrimary();
 
     // 重采从当前这一屏开始，用户马上能看到数据在进来

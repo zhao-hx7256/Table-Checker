@@ -294,6 +294,8 @@
     }
     .ft .go:hover:not(:disabled) { background: #17539e; border-color: #17539e; color: #fff; }
     .ft .go.warn { background: #b35c00; border-color: #b35c00; }
+    /* 二次确认：第一次点只把后果写在按钮上，不真清 */
+    .ft button.armed { color: var(--danger); border-color: var(--danger); background: #fff; font-weight: 500; }
     .ft .go.warn:hover:not(:disabled) { background: #8f4a00; border-color: #8f4a00; }
 
     .empty {
@@ -586,7 +588,7 @@
       // "当前累计 10 条"这种过期的历史记录
       const pr = pv && pv.progress;
       if (pr && pr.text) {
-        const box = el("div", "alert " + (pr.level === "alarm" ? "block" : "info"));
+        const box = el("div", "alert " + (pr.level === "ok" ? "info" : "warn"));
         box.append(el("span", "tag", pr.level === "ok" ? "已采齐" : "进度"));
         const wrap = el("span");
         (pr.lines || [pr.text]).forEach((t, i) => {
@@ -1107,7 +1109,40 @@
     btnGo.addEventListener("click", () => {
       if (h.onConfirm) h.onConfirm();
     });
+    /**
+     * 「返回重新采集」清掉的是**全部**自动采集的记录（不止这一页），
+     * 只保留人工改过/补录的。原来一下点下去就清，且只闪一条 2 秒的提示，
+     * 用户往往以为"按钮没反应"，其实前面十几页已经没了。所以改成点两次：
+     * 第一次只把"要清多少条"写在按钮上，3 秒内再点才真执行。
+     */
+    let armedAt = 0;
+    let armTimer = null;
+
+    function disarmRecollect() {
+      armedAt = 0;
+      clearTimeout(armTimer);
+      btnRecollect.textContent = "返回重新采集";
+      btnRecollect.classList.remove("armed");
+      btnRecollect.removeAttribute("title");
+    }
+
     btnRecollect.addEventListener("click", () => {
+      const pv = getState();
+      const auto = pv ? (pv.records || []).filter((r) => !r.pinned && !r.deleted).length : 0;
+      if (!auto) {
+        toast("现在只剩人工改过/补录的，没有可清空的自动采集");
+        return;
+      }
+      if (!armedAt || Date.now() - armedAt > 3000) {
+        armedAt = Date.now();
+        btnRecollect.textContent = `再点一次：清空 ${auto} 条`;
+        btnRecollect.classList.add("armed");
+        btnRecollect.title = "清空的是全部自动采集的记录，不只这一页；人工改过和补录的会保留。";
+        clearTimeout(armTimer);
+        armTimer = setTimeout(disarmRecollect, 3000);
+        return;
+      }
+      disarmRecollect();
       if (h.onRecollect) h.onRecollect();
     });
     btnAdd.addEventListener("click", () => {
@@ -1154,6 +1189,7 @@
       },
 
       close() {
+        disarmRecollect();
         open = false;
         box.classList.remove("open");
         mask.classList.remove("open");
