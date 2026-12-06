@@ -112,6 +112,35 @@
     .stat.warn .n { color: var(--warn); }
     .stat.ok .n { color: var(--ok); }
 
+    /* ---------------- 下一步 ----------------
+       新手最常卡住的地方：面板里看来看去找不到"下一步"，因为下一步在面板外面
+       （要回网页上点「下一页」）。所以单独做一个条，压在统计卡正下方，
+       字号比正文大一档、底色和左边框都上色，不用扫读就能撞见。 */
+    .nextstep {
+      display: flex; align-items: center; gap: 12px; flex: none;
+      margin: 10px 16px 2px; padding: 10px 14px;
+      border: 1px solid #bcd6f7; border-left: 4px solid var(--brand);
+      border-radius: 8px; background: #eef5ff;
+    }
+    .nextstep .k {
+      flex: none; padding: 4px 11px; border-radius: 999px; background: var(--brand);
+      color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: .5px;
+    }
+    .nextstep .body { flex: 1; min-width: 0; }
+    .nextstep .h { font-size: 15px; font-weight: 700; color: #10457e; line-height: 1.4; letter-spacing: .2px; }
+    .nextstep .h b { color: #b3540a; background: #fff3e0; padding: 0 4px; border-radius: 3px; }
+    .nextstep .d { font-size: 12.5px; color: #46586e; margin-top: 3px; line-height: 1.55; }
+    .nextstep .cnt {
+      flex: none; text-align: center; padding-left: 12px; border-left: 1px dashed #bcd6f7;
+    }
+    .nextstep .cnt .n { font-size: 23px; font-weight: 700; color: var(--brand); line-height: 1.15; }
+    .nextstep .cnt .l { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+    /* 翻完了：换成绿色，指向右下角那个按钮 */
+    .nextstep.ok { border-color: #b7e0c4; border-left-color: var(--ok); background: #f0faf3; }
+    .nextstep.ok .k { background: var(--ok); }
+    .nextstep.ok .h { color: #14603a; }
+    .nextstep.ok .cnt .n { color: var(--ok); }
+
     /* ---------------- 提示 ---------------- */
     .alerts { padding: 8px 16px 0; flex: none; max-height: 118px; overflow-y: auto; }
     .alert {
@@ -412,6 +441,10 @@
     // 提示
     const alerts = el("div", "alerts");
 
+    // 下一步引导（统计卡正下方，翻页没翻完时出现）
+    const stepBar = el("div", "nextstep");
+    stepBar.style.display = "none";
+
     // 工具条
     const tools = el("div", "tools");
     const tabs = el("div", "tabs");
@@ -451,7 +484,7 @@
 
     const toastEl = el("div", "toast");
 
-    box.append(hd, statsBar, alerts, tools, scroll, addBox, ft);
+    box.append(hd, statsBar, stepBar, alerts, tools, scroll, addBox, ft);
     const pop = el("div", "pop");
     pop.setAttribute("popover", "manual");
     wrap.append(mask, box);
@@ -605,7 +638,8 @@
         });
         // 说清楚"还差 N 页"之后必须给出动作：新手看到这句话，第一反应是
         // 在这个面板里找按钮，而正确的动作在面板外面。
-        if (pr.level !== "ok") {
+        // 这动作已经由上面的引导条大字写出来了，这里不再重复一遍。
+        if (pr.level !== "ok" && stepBar.style.display === "none") {
           wrap.appendChild(el("br"));
           const how = el("b", null, "怎么翻：关掉这个面板，在页面上点「下一页」，扩展会跟着记。");
           wrap.appendChild(how);
@@ -632,6 +666,57 @@
         alerts.appendChild(box);
       }
       alerts.style.display = alerts.children.length ? "" : "none";
+    }
+
+    /**
+     * 下一步引导条。
+     *
+     * 面板里没有「下一页」——那个按钮在网页上。翻页到底之前，主按钮点了也
+     * 只是拿现有的几页去比对，所以这里要把动作和顺序写死：先关面板、回网页
+     * 点下一页、翻完再回来。放在统计卡下面第一眼的位置，字号比正文大。
+     */
+    function renderNextStep() {
+      const pv = getState();
+      stepBar.innerHTML = "";
+      if (!pv) {
+        stepBar.style.display = "none";
+        return;
+      }
+      const blocked = GD.preview.issues(pv).some((i) => i.level === "block");
+      const left = guide ? guide.pagesLeft || 0 : 0;
+      const finished = !!(guide && guide.finished && guide.pages);
+      if (blocked || (!left && !finished)) {
+        stepBar.style.display = "none";
+        return;
+      }
+
+      const s = GD.preview.stats(pv);
+      stepBar.classList.toggle("ok", !left);
+      stepBar.style.display = "";
+      stepBar.appendChild(el("span", "k", left ? "下一步" : "收尾"));
+
+      const body = el("div", "body");
+      const head = el("div", "h");
+      if (left) {
+        head.appendChild(document.createTextNode("关掉这个面板，到网页上点"));
+        head.appendChild(el("b", null, "「下一页」"));
+        head.appendChild(document.createTextNode("，把剩下的页翻完"));
+      } else {
+        head.appendChild(document.createTextNode("页都翻完了，点右下角「确认采集并进入核对」开始比对"));
+      }
+      const desc = el("div", "d");
+      desc.textContent = left
+        ? "扩展自己会记，不用回来也不用重采；每翻一页，这条提示会跟着变。"
+        : `${guide.pages} 页共 ${s.active} 条已收齐，确认后和台账比对；返回还能改。`;
+      body.append(head, desc);
+      stepBar.appendChild(body);
+
+      const cnt = el("div", "cnt");
+      cnt.append(
+        el("div", "n", String(left ? left : s.active)),
+        el("div", "l", left ? "页还没翻" : "条已收齐")
+      );
+      stepBar.appendChild(cnt);
     }
 
     function renderTabs() {
@@ -1026,15 +1111,15 @@
       note.classList.remove("bad");
       note.classList.remove("next");
       // 还差页：这是新手最容易卡住的地方——界面上找不到"下一步"，
-      // 因为下一步在面板外面。所以按钮左边直接把动作写出来。
+      // 因为下一步在面板外面。完整的动作写在上方引导条里，这里只说明
+      // "现在按会发生什么"，两处不重复同一句话。
       if (guide && guide.pagesLeft > 0) {
         const left = guide.pagesLeft;
         btnGo.classList.add("warn");
         btnGo.textContent = `还差 ${left} 页，只用这 ${guide.collected || s.active} 条核对`;
         note.classList.add("next");
         note.textContent =
-          `下一步：关掉这个面板，在页面上点「下一页」，扩展会跟着记；` +
-          `翻到第 ${guide.pages} 页再回来点这个按钮。` +
+          `现在点只会比对已采的 ${s.active} 条；${guide.pages} 页翻完再点它。` +
           (warns.length ? `（另有 ${warns.length} 项要留意）` : "");
         return;
       }
@@ -1107,6 +1192,7 @@
 
     function renderAll() {
       renderStats();
+      renderNextStep();
       renderAlerts();
       renderTabs();
       renderTable();
@@ -1238,11 +1324,15 @@
 
       /**
        * main 每次识别后推进度。字段：{ finished, pages, page, pagesLeft, collected, total }
-       * 只影响底部那句提示，不影响任何判定。
+       * 只影响引导条与底部那句提示，不影响任何判定。
        */
       setGuide(g) {
         guide = g || null;
-        if (open && box.classList.contains("open")) renderFooter();
+        if (open && box.classList.contains("open")) {
+          renderNextStep();
+          renderAlerts();
+          renderFooter();
+        }
       },
 
       /** 状态变了之后重画。轻量调用：只刷表格与计数，不动输入框焦点 */
