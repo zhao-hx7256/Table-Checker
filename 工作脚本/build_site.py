@@ -86,6 +86,32 @@ def build_ledger():
     return build_cases()
 
 
+def build_videos():
+    """
+    两个真实站点的操作录屏：把转码产物复制进 docs/demo/assets/。
+
+    为什么不是原片：原片是 2558×1522、16Mbps 的屏幕录制，一条 120~150MB，
+    GitHub 单文件上限 100MB 推不上去；而且原片带着浏览器标签栏（上面有别的项目名）。
+    这里的版本已经裁掉工具栏、缩到 1440 宽、CRF 26，一条 2~3MB。
+    """
+    src_dir = os.path.join(EXT, "_dev", "out_video", "enc")
+    dst_dir = os.path.join(DEMO, "assets")
+    if not os.path.isdir(dst_dir):
+        os.makedirs(dst_dir)
+    total = 0
+    for tag in ("ths", "nbs"):
+        for src_name, dst_name in (
+            ("c_%s.mp4" % tag, "%s.mp4" % tag),
+            ("poster_%s.jpg" % tag, "%s.jpg" % tag),
+        ):
+            src = os.path.join(src_dir, src_name)
+            if not os.path.isfile(src):
+                raise SystemExit("缺少转码产物：%s" % src)
+            shutil.copyfile(src, os.path.join(dst_dir, dst_name))
+            total += os.path.getsize(src)
+    return total
+
+
 def _b64(p):
     return base64.b64encode(open(p, "rb").read()).decode("ascii")
 
@@ -123,7 +149,7 @@ def build_cases():
                 for a in db_key["douban"]["answer"]]
 
     cases = {
-        "order": ["gongdan", "douban"],
+        "order": ["gongdan", "douban", "ths", "nbs"],
         "data": {
             "gongdan": {
                 "name": "便民热线工单",
@@ -168,6 +194,68 @@ def build_cases():
                 "ledger": {"name": "台账_豆瓣.xlsx", "b64": _b64(os.path.join(sample, "台账_豆瓣.xlsx"))},
                 "answer": db_rows(),
             },
+
+            # ---------------- 下面两个不是仿真页，是真实站点上的录屏 ----------------
+            # 真实站点禁止被 iframe 嵌入（X-Frame-Options / CSP），跨域后也读不到 DOM，
+            # 所以没法"现场跑"。退一步：把用发布版扩展在真实页面上的操作录下来，
+            # 裁掉浏览器工具栏后嵌进来。这比再造一个仿真页诚实——它没法被我"摆拍"。
+            "ths": {
+                "kind": "video",
+                "name": "同花顺 F10",
+                "short": "横向宽表",
+                "url": "basic.10jqka.com.cn/601318/finance.html",
+                "tagLabel": "真实站点 · 录屏",
+                "src": "assets/ths.mp4",
+                "poster": "assets/ths.jpg",
+                "duration": "1 分 12 秒",
+                "title": "同花顺 F10：23 个年度横着排，左边的科目列不动",
+                "lead": "这是真实站点上的录屏，不是我造的页面。财务指标表一年一列，23 个年度横着铺开，"
+                        "得拖底部的滚动条才看得全；左边「科目」那一列始终钉在原地。"
+                        "页面自己会随窗口变形，表格也不会给你一个「标准表头」——它得自己认。",
+                "steps": [
+                    "看表头：不是「字段名」，是一串年份，从 2025 一路排到 2003",
+                    "看写法：页面写「1,347.78亿」，台账写「1347.78 亿元」，数字其实一样",
+                    "看结论：真正对不上的只有一处，其余 65 处是写法不同",
+                ],
+                "answerTitle": "这一段里，它只报了 1 处真差异",
+                "answerSub": "另外 65 处是千分位、单位、全角括号这类写法差异，它没有当成差异报出来。"
+                             "这类工具最容易做错的地方，就是把上千个格式不一致全推给人——那样人干脆就不看了。"
+                             "面板上还挂着 2 条「要留意」，是它自己拿不准的地方：宁可多标一条，也不替你拍板。",
+                "note": "录屏没有预埋答案，也没有剪过顺序。页面是当天打开的同花顺 F10（中国平安 601318），"
+                        "台账是手上真实的「表头冻结+左右滑动翻页+全部.xlsx」。报表里的数字是公开数据，"
+                        "浏览器工具栏已经裁掉，不涉及任何账号信息。",
+                "autoNote": "",
+                "ledger": None,
+                "answer": [],
+            },
+            "nbs": {
+                "kind": "video",
+                "name": "国家统计局",
+                "short": "月度统计表",
+                "url": "data.stats.gov.cn/easyquery.htm?cn=A01",
+                "tagLabel": "真实站点 · 录屏",
+                "src": "assets/nbs.mp4",
+                "poster": "assets/nbs.jpg",
+                "duration": "58 秒",
+                "title": "国家统计局：表头是月份，指标还分了三层",
+                "lead": "真实站点录屏。左边是一棵指标树，「交通运输量」底下挂着货运量、货物周转量、"
+                        "旅客运输量……右边是「2026年10月」「2026年9月」这样的月份列。"
+                        "表头是时间不是字段名，指标名还带圈号和缩进——这两件事它都得先想明白。",
+                "steps": [
+                    "看左边：指标名带缩进和①②③，同名的「货运量」在不同父类下是两个东西",
+                    "看表头：「2026年10月」在台账里写的是「2026-10-01」，得对上才算同一列",
+                    "看态度：面板先说「本页 15 条」，没采齐就不让你下结论",
+                ],
+                "answerTitle": "真实数据不会给你一份干净的答案",
+                "answerSub": "这段录屏里没有埋点：页面上有多少行、台账里有多少行，都是当时真实的样子。"
+                             "所以面板上出现的不是「14 处差异」这种漂亮数字，而是「本页 15 条」「已采集几条」，"
+                             "以及它拿不准的那几项——先标出来，而不是替你拍板。",
+                "note": "用发布版扩展（v0.22.0）在 data.stats.gov.cn 上实拍，台账是「国家统计局.xlsx」。"
+                        "统计局页面上的数字是公开统计口径，录屏同样裁掉了浏览器工具栏。",
+                "autoNote": "",
+                "ledger": None,
+                "answer": [],
+            },
         },
     }
 
@@ -184,8 +272,10 @@ def main():
     sync_manifest()
     sync_system_page()
     ncase = build_ledger()
+    vbytes = build_videos()
     print("同步脚本 %d 个" % n)
     print("案例 %d 个（台账已内联，答案表已就绪）" % ncase)
+    print("录屏 %d 字节（%.1f MB）" % (vbytes, vbytes / 1048576.0))
     print("模拟系统页已就位")
     # 旧的单案例文件不再生成，留着会和 cases.data.js 打架
     old = os.path.join(DEMO, "ledger.data.js")

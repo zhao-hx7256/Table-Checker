@@ -140,6 +140,36 @@
 
   .stage { position: relative; background: #f0f2f5; }
   iframe { display: block; width: 100%; border: 0; height: clamp(700px, calc(100vh - 200px), 930px); }
+  /* 录屏：盖在 iframe 上（iframe 保持原样，不重排），画面按比例塞进去，四周留黑 */
+  #vid {
+    position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+    background: #0d1117; object-fit: contain;
+  }
+  #vid[hidden] { display: none; }
+  /* 录屏案例：让 iframe 退成绝对定位（不再撑高度），由视频按自己的比例决定舞台多高。
+     否则 16:10 的舞台里装 1.79:1 的画面，上下会各空出一条黑边。 */
+  .stage.vm #sys { position: absolute; inset: 0; height: 100%; }
+  .stage.vm #vid { position: relative; inset: auto; height: auto; }
+  .ext-btn[hidden] { display: none; }
+  /* 录屏没播时中间那个大播放键：原生 controls 只在底部有个小三角，第一次看容易找不到 */
+  .vplay {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: 12px; padding: 14px 26px 14px 20px;
+    border: 0; border-radius: 999px; cursor: pointer; z-index: 2;
+    background: rgba(12, 18, 28, .82); color: #fff; font-size: 15px; font-family: inherit;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  .vplay i {
+    width: 0; height: 0; border-left: 13px solid #fff;
+    border-top: 9px solid transparent; border-bottom: 9px solid transparent;
+  }
+  .vplay:hover { background: rgba(12, 18, 28, .93); }
+  .vplay[hidden] { display: none; }
+  .vnote {
+    margin: 20px 0 0; padding: 14px 18px; border-radius: 8px;
+    background: #f7f9fc; border: 1px solid var(--line); border-left: 3px solid #c8d6e8;
+    color: var(--ink2); font-size: 13.4px; line-height: 1.9;
+  }
 
   .boot {
     position: absolute; inset: 0; display: grid; place-items: center;
@@ -221,6 +251,11 @@
   .case.on { border-color: var(--brand); background: var(--brand-bg); color: var(--brand); font-weight: 500; }
   .case .k { font-size: 11.5px; padding: 1px 6px; border-radius: 999px; background: #eef1f5; color: var(--ink3); }
   .case.on .k { background: #dbe9fb; color: var(--brand); }
+  /* 录屏案例在标签上做个区分，别让人以为点进去能自己动手 */
+  .case.vid .k { background: #fdf0e6; color: #b3540a; }
+  .case.vid.on .k { background: #fbe3d2; color: #a4480a; }
+  /* hidden 要真生效：.autorun 设了 display:flex，会盖掉浏览器默认的 [hidden] */
+  .autorun[hidden], #answerTable[hidden], .vnote[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -228,7 +263,7 @@
 <nav class="nav">
   <div class="nav-in">
     <span class="brand"><i></i>表格核对助手 · 在线演示</span>
-    <div class="nav-links"><span class="only">面板挡住表格时，拖它顶部的标题条就能挪开</span></div>
+    <div class="nav-links"><span class="only" id="navHint">面板挡住表格时，拖它顶部的标题条就能挪开</span></div>
   </div>
 </nav>
 
@@ -238,11 +273,11 @@
   <header class="head">
     <h1 id="pageTitle">在一个模拟的政务工单系统里，完整走一遍核对</h1>
     <p class="lead" id="pageLead"></p>
-    <p class="trust">
+    <p class="trust" id="trust">
       <b>这不是截图，也不是重画的界面。</b>面板加载的是发布包里的同一份 <code>src/*.js</code>（33 个文件，与上架版本一致），
       只把浏览器专有的 <code>chrome.storage</code> 换成页面内的内存实现。按 <code>F12</code> 可在面板的影子 DOM 里看到真实节点。
     </p>
-    <div class="autorun">
+    <div class="autorun" id="autorun">
       <button id="autoBtn" type="button">一键走完整流程</button>
       <span id="autoNote"></span>
     </div>
@@ -257,17 +292,22 @@
       <div class="addr">
         <span class="lock"></span>
         <span id="addrUrl">ggfw.example.gov.cn/order/list</span>
-        <span class="tag">模拟系统</span>
+        <span class="tag" id="addrTag">模拟系统</span>
       </div>
       <button class="ext-btn" id="extBtn" title="表格核对助手 · 点击打开/收起面板"><i></i></button>
     </div>
     <div class="stage">
       <iframe id="sys" src="system.html" title="模拟业务系统"></iframe>
+      <!-- 真实站点录屏：这两个站点禁止被 iframe 嵌入，只能退而求其次放录屏 -->
+      <video id="vid" controls playsinline preload="none" hidden></video>
+      <button class="vplay" id="vplay" type="button" hidden>
+        <i></i><span id="vplayTxt">播放这段录屏</span>
+      </button>
       <div class="boot" id="boot"><div>正在加载扩展…</div></div>
     </div>
   </div>
 
-  <p class="tip">
+  <p class="tip" id="stageTip">
     面板挡住表格时，按住它顶部的标题条可以拖到别处；右上角的扩展图标能收起再展开。
   </p>
 
@@ -276,7 +316,7 @@
   <section class="answer">
     <h2 id="answerTitle"></h2>
     <p class="sub" id="answerSub"></p>
-    <table>
+    <table id="answerTable">
       <thead>
         <tr>
           <th style="width:132px">类型</th>
@@ -287,6 +327,7 @@
       </thead>
       <tbody id="answerBody"></tbody>
     </table>
+    <p class="vnote" id="answerNote" hidden></p>
   </section>
 
   <div class="cols">
@@ -347,11 +388,11 @@
       var c = CASES.data[id];
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "case" + (id === curCase ? " on" : "");
+      b.className = "case" + (id === curCase ? " on" : "") + (c.kind === "video" ? " vid" : "");
       b.appendChild(document.createTextNode(c.name));
       var k = document.createElement("span");
       k.className = "k";
-      k.textContent = c.short;
+      k.textContent = (c.kind === "video" ? "▶ 录屏 · " : "") + c.short;
       b.appendChild(k);
       b.onclick = function () { switchCase(id); };
       bar.appendChild(b);
@@ -360,13 +401,56 @@
 
   function paintCase(id) {
     var c = CASES.data[id];
+    var isVideo = c.kind === "video";
     document.getElementById("pageTitle").textContent = c.title;
     document.getElementById("pageLead").textContent = c.lead;
     document.getElementById("addrUrl").textContent = c.url;
+    document.getElementById("addrTag").textContent = c.tagLabel || "模拟系统";
     document.getElementById("answerTitle").textContent = c.answerTitle;
     document.getElementById("answerSub").textContent = c.answerSub;
-    document.getElementById("keyTh").textContent = c.keyLabel;
-    document.getElementById("autoNote").textContent = c.autoNote;
+    document.getElementById("keyTh").textContent = c.keyLabel || "";
+    document.getElementById("autoNote").textContent = c.autoNote || "";
+    document.getElementById("trust").innerHTML = isVideo
+      ? "<b>这是录屏，但画面里的东西不是摆拍的。</b>用的就是上架版本（v0.22.0）那个扩展，" +
+        "识别、比对、提示文案都跟商店里那份一致——面板上那句「65 处写法不同」，是它当时算出来的，" +
+        "不是我事后加的字幕。"
+      : "<b>这不是截图，也不是重画的界面。</b>面板加载的是发布包里的同一份 <code>src/*.js</code>" +
+        "（33 个文件，与上架版本一致），只把浏览器专有的 <code>chrome.storage</code> 换成页面内的内存实现。" +
+        "按 <code>F12</code> 可在面板的影子 DOM 里看到真实节点。";
+    document.getElementById("navHint").textContent = isVideo
+      ? "这段是真实站点上的录屏，不是可以点的页面"
+      : "面板挡住表格时，拖它顶部的标题条就能挪开";
+    document.getElementById("stageTip").textContent = isVideo
+      ? "录屏是用发布版扩展（v0.22.0）在真实站点上实拍的：画面里的面板、提示、结论都是当场跑出来的，没有后期拼接。"
+      : "面板挡住表格时，按住它顶部的标题条可以拖到别处；右上角的扩展图标能收起再展开。";
+
+    // 录屏案例：没有可点的流程，也没有差异表
+    document.getElementById("autorun").hidden = isVideo;
+    document.getElementById("answerTable").hidden = isVideo;
+    var note = document.getElementById("answerNote");
+    note.hidden = !isVideo;
+    note.textContent = c.note || "";
+
+    // 舞台：录屏盖在 iframe 上，iframe 保持原样不重排（设 display:none 会让里面的面板重算布局）
+    var v = document.getElementById("vid");
+    document.querySelector(".stage").classList.toggle("vm", isVideo);
+    document.getElementById("extBtn").hidden = isVideo;
+    if (isVideo) {
+      if (v.getAttribute("src") !== c.src) {
+        v.setAttribute("src", c.src);
+        v.setAttribute("poster", c.poster);
+        v.load();
+      }
+      v.hidden = false;
+      boot.classList.add("gone");
+      document.getElementById("vplayTxt").textContent =
+        "播放录屏" + (c.duration ? " · " + c.duration : "");
+      document.getElementById("vplay").hidden = false;
+    } else {
+      v.pause();
+      v.hidden = true;
+      document.getElementById("vplay").hidden = true;
+    }
 
     var st = document.getElementById("steps");
     st.innerHTML = "";
@@ -386,7 +470,7 @@
 
     var tb = document.getElementById("answerBody");
     tb.innerHTML = "";
-    c.answer.forEach(function (r) {
+    (c.answer || []).forEach(function (r) {
       var tr = document.createElement("tr");
       var td1 = document.createElement("td");
       var sp = document.createElement("span");
@@ -415,17 +499,29 @@
     paintCases();
   }
 
+  // iframe 当前装的是哪个页面。切案例时只有当它变了才重新加载——
+  // 从录屏切回原来那个案例，没必要把已经跑起来的页面再启动一遍。
+  var loadedSys = "system.html";
+
   function switchCase(id) {
     if (id === curCase) return;
     // 一键流程正跑着的时候换案例，两边都会乱
     var ab = document.getElementById("autoBtn");
     if (ab && ab.disabled) return;
     curCase = id;
+    var c = CASES.data[id];
     paintCase(id);
+    paintCases();
+    if (c.kind === "video") return;
+    if (c.sys === loadedSys) {
+      boot.classList.add("gone");
+      return;
+    }
+    loadedSys = c.sys;
     boot.classList.remove("gone");
     boot.innerHTML = "<div>正在加载扩展…</div>";
     // 换 iframe 文档 = 重新走一遍启动（bootedDoc 认文档，会自动再跑一次）
-    frame.src = CASES.data[id].sys + "?t=" + Date.now();
+    frame.src = c.sys + "?t=" + Date.now();
   }
   // 启动只跑一次。iframe 可能在脚本执行之前就 load 完了（缓存命中时尤其快），
   // 那样 load 事件已经过去，只挂监听就会永远停在"正在加载扩展…"。
@@ -738,6 +834,19 @@
   }
 
   autoBtn.addEventListener("click", autoRun);
+
+  // 录屏的播放键：原生控件只在底部有个小三角，第一次看容易找不到
+  (function () {
+    var v = document.getElementById("vid");
+    var play = document.getElementById("vplay");
+    play.addEventListener("click", function () {
+      var pr = v.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    });
+    v.addEventListener("play", function () { play.hidden = true; });
+    v.addEventListener("pause", function () { play.hidden = false; });
+    v.addEventListener("ended", function () { play.hidden = false; });
+  })();
 
   // 首屏文案与答案表由案例数据渲染，静态 HTML 只留骨架
   paintCase(curCase);
