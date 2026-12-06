@@ -1138,6 +1138,39 @@
    * 两件事必须同时做：告诉用户"我用哪种方式读的"（推断必须可见），
    * 以及"还有哪些结构我没用在比对里"（否则用户以为卡片也参与了）。
    */
+  /**
+   * 「自动读全表」的适用范围说明。
+   *
+   * 它只会往下滚，不会点分页器。所以只要这页有分页器，它就必然读不到下一批——
+   * 不管表本身能不能内部滚动，都得在按钮下面说清楚，别让人点完只剩一屏还以为漏读了。
+   */
+  function applySweepHint() {
+    if (!state.ui || !state.ui.setSweepHint) return;
+    const nx = state.pagerInfo && state.pagerInfo.next;
+    state.ui.setSweepHint(
+      !nx
+        ? ""
+        : nx.disabled
+          ? "「自动读全表」只对能滚动的长列表有效。这页已是最后一页，没有更多可翻。"
+          : "「自动读全表」只对能滚动的长列表有效。这页是分页式的，翻下一批请点「下一页」，扩展会跟着读。"
+    );
+  }
+
+  /**
+   * 面板开出来就问一次"这页能不能翻页"。
+   * 不等用户先点「识别」：很多人开面板第一件事就是点「自动读全表」，
+   * 那时候还没有别的理由触发识别，提示会缺失。
+   */
+  function detectPagerOnce() {
+    try {
+      state.pagerInfo = GD.pager ? GD.pager.detect() : null;
+      state.pagerAt = Date.now();
+    } catch (_) {
+      state.pagerInfo = null;
+    }
+    applySweepHint();
+  }
+
   function updateScanInfo(page) {
     if (!state.ui) return;
     const info = (page && page.info) || {};
@@ -1170,6 +1203,8 @@
     } catch (_) {
       state.pagerInfo = null;
     }
+
+    applySweepHint();
 
     // 漏采体检
     let cover = null;
@@ -1797,6 +1832,16 @@
       });
 
       afterCollect(true);
+      if (!res.ok) {
+        // 分页式页面一定走到这里。原来说"没有可滚动的内容，整张表已经在页面里了"，
+        // 听着像读完了，其实只读了当前这一屏——必须说白话。
+        const pg = state.pagerInfo;
+        toast(
+          pg && pg.next
+            ? "这页是分页式的，「自动读全表」只读得了当前这一屏；请点「下一页」翻页，扩展会跟着读"
+            : res.reason
+        );
+      }
       const grown = last - before;
       // 滚完了看一眼号有没有断：断了就是刚才有一屏没读全，这时候说最有用
       const seq = runSeqCheck({ toast: false });
@@ -1804,9 +1849,13 @@
         seq && seq.gaps && seq.gaps.length
           ? `；但「${seq.col}」断了 ${seq.gaps.length} 处，缺 ${seq.missing} 条，建议再读一遍`
           : "";
-      toast(
-        `${res.reason}，共 ${res.steps} 屏，本轮新增 ${grown > 0 ? grown : 0} 条，合计 ${last} 条${seqTail}`
-      );
+      if (res.ok) {
+        const pg = state.pagerInfo;
+        const pageTip = pg && pg.next && !pg.next.disabled ? "；换下一批请点页面上的「下一页」" : "";
+        toast(
+          `${res.reason}，共 ${res.steps} 屏，本轮新增 ${grown > 0 ? grown : 0} 条，合计 ${last} 条${seqTail}${pageTip}`
+        );
+      }
       if (res.ok && !(state.previewUI && state.previewUI.isOpen())) {
         // 读完了直接把预览打开：读到的全不全，用户得能一眼看见
         openPreview();
@@ -2076,6 +2125,9 @@
         onSheetChange: switchSheet,
         onMappingSave: persistMapping,
       });
+      // 面板刚开：先认一次分页器，好在「自动读全表」下面把适用范围写出来
+      detectPagerOnce();
+
       // 预览浮层。所有编辑/删除/补录先落到 core/preview 的规则上，界面只负责重画——
       // "改了会不会被重扫覆盖"这种判断不能写在界面里。
       if (GD.previewUI && GD.preview) {

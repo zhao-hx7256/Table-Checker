@@ -152,6 +152,11 @@
     .row .v.on { color: #1D9E75; }
     /* 一行里的按钮收成一组，不再各占一段 */
     .row .acts { flex: none; display: flex; gap: 4px; }
+    /* 「自动读全表」的适用条件：只在它其实用不上时说一句，不占常驻版面 */
+    .sweephint {
+      font-size: 11.5px; color: var(--faint); line-height: 1.55;
+      margin: -4px 0 8px; padding: 0 2px;
+    }
     .mini-btn {
       flex: none; height: 22px; padding: 0 7px; border-radius: 5px;
       border: 1px solid #e3e6ea; background: #fff; color: #4a5563;
@@ -474,8 +479,12 @@
     const btnReset = el("button", "mini-btn", "清空");
     btnReset.title = "清空本轮已识别记录，换筛选或换表时用";
     // 长列表/虚拟列表自己滚一遍：用户手滑多快都不影响读全
+    // 这个按钮只会"往下滚"，不会点分页器：长列表/虚拟滚动它能读全，
+    // 分页式的（点「下一页」换一批）它只能读到当前这一屏。
     const btnSweep = el("button", "mini-btn", "自动读全表");
-    btnSweep.title = "替你按屏滚到底读一遍，读完把页面滚回原来的位置";
+    btnSweep.title =
+      "只适用于能滚动的长列表（虚拟滚动、一屏放不下）：替你按屏滚到底读一遍，读完滚回原位。\n" +
+      "分页式的（点「下一页」换一批）它只读得到当前这一屏，请自己翻页，扩展会跟着读。";
     const actsPage = el("div", "acts");
     actsPage.append(btnReset, btnRescan, btnSweep);
     rowPage.append(el("div", "k", "本页"), lblPage, actsPage);
@@ -499,6 +508,10 @@
     rowCmp.append(el("div", "k", "比对"), lblCmp, actsCmp);
 
     rowsBox.append(rowLedger, rowPage, rowScan, rowCmp);
+
+    // 「自动读全表」用不上时（分页式页面）在按钮下面明说，别让人点了才发现只读了一屏
+    const sweepHint = el("div", "sweephint", "");
+    sweepHint.style.display = "none";
 
     // 手动调列：列出「页面列 ↔ 台账列」，两边都能改，改完立刻重算
     const pairBox = el("div", "pairbox");
@@ -536,7 +549,7 @@
     const results = el("div", "results");
     results.innerHTML = EMPTY_GUIDE;
 
-    body.append(rowsBox, pairBox, session, btnRun, results);
+    body.append(rowsBox, sweepHint, pairBox, session, btnRun, results);
 
     // 底部
     const ft = el("div", "ft");
@@ -1067,8 +1080,15 @@
         btnSweep.classList.toggle("off", busy);
         btnSweep.title = busy
           ? "正在按屏滚动读取，点一下立刻停"
-          : "替你按屏滚到底读一遍，读完把页面滚回原来的位置";
+          : "只适用于能滚动的长列表（虚拟滚动、一屏放不下）：替你按屏滚到底读一遍，读完滚回原位。\n" +
+            "分页式的（点「下一页」换一批）它只读得到当前这一屏，请自己翻页，扩展会跟着读。";
         btnSweep.disabled = false; // 忙的时候也要能点，否则停不下来
+      },
+
+      /** 「自动读全表」适用条件说明：空字符串就是隐藏 */
+      setSweepHint(text) {
+        sweepHint.textContent = text || "";
+        sweepHint.style.display = text ? "" : "none";
       },
 
       /**
