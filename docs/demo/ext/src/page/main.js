@@ -1226,6 +1226,21 @@
 
     const n = (cover && cover.numbers) || {};
     const items = (cover && cover.items) || [];
+
+    // 把"翻到第几页、还差几页"推给预览面板：它底部要写"下一步回页面点下一页"，
+    // 不然新手在面板里找不到往下的路（正确的动作在面板外面）。
+    if (state.previewUI && state.previewUI.setGuide) {
+      const pages = n.pages || 0;
+      const page = n.pagesScanned || state.pageNo || 0;
+      state.previewUI.setGuide({
+        finished: items.some((it) => it.kind === "done"),
+        pages: pages,
+        page: page,
+        pagesLeft: pages && page ? Math.max(0, pages - page) : 0,
+        collected: n.collected || 0,
+        total: n.total || 0,
+      });
+    }
     const real = items.filter((it) => it.kind === "rows");
     const prog = items.filter((it) => it.kind === "total" || it.kind === "pages");
     const done = items.filter((it) => it.kind === "done");

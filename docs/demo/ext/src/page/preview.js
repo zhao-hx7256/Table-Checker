@@ -282,6 +282,8 @@
     }
     .ft .note { flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
     .ft .note.bad { color: var(--danger); }
+    /* 「下一步」那句要能一眼看到：翻页动作在面板外面，靠灰字没人看 */
+    .ft .note.next { color: var(--brand); font-weight: 500; }
     .ft button {
       height: 32px; padding: 0 14px; border-radius: 7px; font-size: 12.5px;
       border: 1px solid #c9cdd4; background: #fff; color: #1f2329; cursor: pointer; flex: none;
@@ -463,6 +465,12 @@
     let limit = PAGE_SIZE;
     let toastTimer = null;
     let open = false;
+    /**
+     * 采集进度（由 main 在每次识别后推进来）。只用来决定底部那句"下一步"：
+     * 还差几页 → 让用户回页面点「下一页」；都翻完了 → 告诉他可以确认了。
+     * 数据本身不在这里算，避免两处口径打架。
+     */
+    let guide = null;
     // 「来源 / 识别 / 置信度」这三列默认不显示：它们不是页面上的数据，
     // 用户核对时只看表里的内容，多三列纯干扰（也是"屏幕上没有的指标"的来源）
     let showMeta = false;
@@ -595,6 +603,13 @@
           if (i) wrap.appendChild(el("br"));
           wrap.appendChild(document.createTextNode(t));
         });
+        // 说清楚"还差 N 页"之后必须给出动作：新手看到这句话，第一反应是
+        // 在这个面板里找按钮，而正确的动作在面板外面。
+        if (pr.level !== "ok") {
+          wrap.appendChild(el("br"));
+          const how = el("b", null, "怎么翻：关掉这个面板，在页面上点「下一页」，扩展会跟着记。");
+          wrap.appendChild(how);
+        }
         box.append(wrap);
         alerts.appendChild(box);
       }
@@ -1009,6 +1024,20 @@
 
       btnGo.disabled = false;
       note.classList.remove("bad");
+      note.classList.remove("next");
+      // 还差页：这是新手最容易卡住的地方——界面上找不到"下一步"，
+      // 因为下一步在面板外面。所以按钮左边直接把动作写出来。
+      if (guide && guide.pagesLeft > 0) {
+        const left = guide.pagesLeft;
+        btnGo.classList.add("warn");
+        btnGo.textContent = `还差 ${left} 页，只用这 ${guide.collected || s.active} 条核对`;
+        note.classList.add("next");
+        note.textContent =
+          `下一步：关掉这个面板，在页面上点「下一页」，扩展会跟着记；` +
+          `翻到第 ${guide.pages} 页再回来点这个按钮。` +
+          (warns.length ? `（另有 ${warns.length} 项要留意）` : "");
+        return;
+      }
       if (warns.length) {
         btnGo.classList.add("warn");
         btnGo.textContent = `仍有 ${warns.length} 项要留意，仍然进入核对`;
@@ -1016,7 +1045,10 @@
       } else {
         btnGo.classList.remove("warn");
         btnGo.textContent = "确认采集并进入核对";
-        note.textContent = `将用这 ${s.active} 条（${s.pages} 页）去比对台账。确认后进入核对，返回可以再改。`;
+        note.textContent =
+          guide && guide.finished && guide.pages
+            ? `${guide.pages} 页 ${s.active} 条都齐了，点右边开始比对；确认后进入核对，返回还能改。`
+            : `将用这 ${s.active} 条（${s.pages} 页）去比对台账。确认后进入核对，返回可以再改。`;
       }
     }
 
@@ -1203,6 +1235,15 @@
       },
 
       isOpen: () => open,
+
+      /**
+       * main 每次识别后推进度。字段：{ finished, pages, page, pagesLeft, collected, total }
+       * 只影响底部那句提示，不影响任何判定。
+       */
+      setGuide(g) {
+        guide = g || null;
+        if (open && box.classList.contains("open")) renderFooter();
+      },
 
       /** 状态变了之后重画。轻量调用：只刷表格与计数，不动输入框焦点 */
       refresh() {
