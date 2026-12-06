@@ -667,6 +667,12 @@
       }
 
       pickRatingCount(t, out);
+      // 「6.7分 (5295人评价)」这种块被认成评分和人数之后，原块不该再以「字段1」
+      // 的身份重复出现一遍——一列评分、一列人数，再加一列同样的原文，看着像采重了。
+      if (t.length <= 24 && (RE_COUNT.test(t) || /^\d{1,2}(?:\.\d{1,2})?\s*分?$/.test(t))) {
+        taken.add(b);
+        continue;
+      }
       if (t.length > longest.length) longest = t;
     }
 

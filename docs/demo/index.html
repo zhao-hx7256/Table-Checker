@@ -208,6 +208,19 @@
     .nav-links a { white-space: nowrap; flex: none; }
     .nav-links::-webkit-scrollbar { height: 0; }
   }
+  /* ---------------- 案例切换 ---------------- */
+  .cases { display: flex; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; }
+  .cases .cap { color: var(--ink3); font-size: 12.6px; margin-right: 2px; align-self: center; }
+  .case {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 34px; padding: 0 15px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--ink2);
+    font-size: 13.4px; line-height: 1; font-family: inherit;
+  }
+  .case:hover { border-color: #b9cfe8; color: var(--brand); }
+  .case.on { border-color: var(--brand); background: var(--brand-bg); color: var(--brand); font-weight: 500; }
+  .case .k { font-size: 11.5px; padding: 1px 6px; border-radius: 999px; background: #eef1f5; color: var(--ink3); }
+  .case.on .k { background: #dbe9fb; color: var(--brand); }
 </style>
 </head>
 <body>
@@ -220,19 +233,18 @@
 </nav>
 
 <main>
+  <div class="cases" id="cases"></div>
+
   <header class="head">
-    <h1>在一个模拟的政务工单系统里，完整走一遍核对</h1>
-    <p class="lead">
-      网页上是 240 条工单，分 24 页；Excel 台账里是 238 条，还有 3 条是上个月没清掉的旧单。
-      点几下，看它把两边的漏录、忘删、字段不一致逐条挑出来。
-    </p>
+    <h1 id="pageTitle">在一个模拟的政务工单系统里，完整走一遍核对</h1>
+    <p class="lead" id="pageLead"></p>
     <p class="trust">
       <b>这不是截图，也不是重画的界面。</b>面板加载的是发布包里的同一份 <code>src/*.js</code>（33 个文件，与上架版本一致），
       只把浏览器专有的 <code>chrome.storage</code> 换成页面内的内存实现。按 <code>F12</code> 可在面板的影子 DOM 里看到真实节点。
     </p>
     <div class="autorun">
       <button id="autoBtn" type="button">一键走完整流程</button>
-      <span>自动按下面三步点一遍，会把 24 页翻完，约 35 秒；想自己动手就别点它。</span>
+      <span id="autoNote"></span>
     </div>
   </header>
 
@@ -244,7 +256,7 @@
       <div class="dots"><span></span><span></span><span></span></div>
       <div class="addr">
         <span class="lock"></span>
-        ggfw.example.gov.cn/order/list
+        <span id="addrUrl">ggfw.example.gov.cn/order/list</span>
         <span class="tag">模拟系统</span>
       </div>
       <button class="ext-btn" id="extBtn" title="表格核对助手 · 点击打开/收起面板"><i></i></button>
@@ -259,123 +271,21 @@
     面板挡住表格时，按住它顶部的标题条可以拖到别处；右上角的扩展图标能收起再展开。
   </p>
 
-  <div class="steps">
-    <div class="step">
-      <div class="n">1</div>
-      <div class="t">点「采集本页并预览」<em>，看一眼行列对不对</em></div>
-    </div>
-    <div class="step">
-      <div class="n">2</div>
-      <div class="t">关掉预览，在页面上翻「下一页」<em>，每翻一页它自己跟读</em></div>
-    </div>
-    <div class="step">
-      <div class="n">3</div>
-      <div class="t">翻到第 24 页点「翻完了，去确认」<em>，再点「确认采集并进入核对」</em></div>
-    </div>
-  </div>
+  <div class="steps" id="steps"></div>
 
   <section class="answer">
-    <h2>这次演示埋了 14 处差异，你可以逐条核对</h2>
-    <p class="sub">
-      页面 240 条、台账 238 条，差的不只是条数：有 5 条抄漏了，有 3 条上月旧单忘了删，
-      还有 6 条编号对得上但字段对不上。工具应该不多不少地找出下面这 14 条——
-      如果它报出别的，那就是误报。
-    </p>
+    <h2 id="answerTitle"></h2>
+    <p class="sub" id="answerSub"></p>
     <table>
       <thead>
         <tr>
           <th style="width:132px">类型</th>
-          <th style="width:158px">工单编号</th>
+          <th style="width:176px" id="keyTh">工单编号</th>
           <th>网页上的值</th>
           <th>台账里的值</th>
         </tr>
       </thead>
-      <tbody>
-        <tr>
-          <td><span class="pill miss">漏录</span></td>
-          <td><code>GD20241106001</code></td>
-          <td>柳树屯村危房改造材料要求不明 · 待处理</td>
-          <td style="color:var(--ink3)">没有这一行</td>
-        </tr>
-        <tr>
-          <td><span class="pill miss">漏录</span></td>
-          <td><code>GD20241109003</code></td>
-          <td>南街社区土地流转合同到期 · 已提交</td>
-          <td style="color:var(--ink3)">没有这一行</td>
-        </tr>
-        <tr>
-          <td><span class="pill miss">漏录</span></td>
-          <td><code>GD20241113006</code></td>
-          <td>工业园社区课后服务收费不透明 · 待处理</td>
-          <td style="color:var(--ink3)">没有这一行</td>
-        </tr>
-        <tr>
-          <td><span class="pill miss">漏录</span></td>
-          <td><code>GD20241116003</code></td>
-          <td>工业园社区宅基地界址纠纷 · 处理中</td>
-          <td style="color:var(--ink3)">没有这一行</td>
-        </tr>
-        <tr>
-          <td><span class="pill miss">漏录</span></td>
-          <td><code>GD20241118008</code></td>
-          <td>西关社区课后服务收费不透明 · 处理中</td>
-          <td style="color:var(--ink3)">没有这一行</td>
-        </tr>
-        <tr>
-          <td><span class="pill extra">忘删</span></td>
-          <td><code>GD20241028003</code></td>
-          <td style="color:var(--ink3)">没有这一行</td>
-          <td>城区主次干道果皮箱更换 · 已办结</td>
-        </tr>
-        <tr>
-          <td><span class="pill extra">忘删</span></td>
-          <td><code>GD20241029006</code></td>
-          <td style="color:var(--ink3)">没有这一行</td>
-          <td>国庆假期景区周边值守 · 已办结</td>
-        </tr>
-        <tr>
-          <td><span class="pill extra">忘删</span></td>
-          <td><code>GD20241030002</code></td>
-          <td style="color:var(--ink3)">没有这一行</td>
-          <td>秋收期间秸秆禁烧巡查 · 已办结</td>
-        </tr>
-        <tr>
-          <td><span class="pill diff">状态不一致</span></td>
-          <td><code>GD20241104003</code></td>
-          <td>已提交</td>
-          <td>已办结</td>
-        </tr>
-        <tr>
-          <td><span class="pill diff">状态不一致</span></td>
-          <td><code>GD20241112002</code></td>
-          <td>已办结</td>
-          <td>处理中</td>
-        </tr>
-        <tr>
-          <td><span class="pill diff">状态不一致</span></td>
-          <td><code>GD20241117004</code></td>
-          <td>已办结</td>
-          <td>处理中</td>
-        </tr>
-        <tr>
-          <td><span class="pill diff">状态不一致</span></td>
-          <td><code>GD20241126006</code></td>
-          <td>处理中</td>
-          <td>已办结</td>
-        </tr>
-        <tr>
-          <td><span class="pill diff">承办单位不一致</span></td>
-          <td><code>GD20241112007</code></td>
-          <td>城管局</td>
-          <td>住建局</td>
-        </tr>
-        <tr>
-          <td><span class="pill diff">承办单位不一致</span></td>
-          <td><code>GD20241122005</code></td>
-          <td>住建局</td>
-          <td>城管局</td>
-        </tr>
-      </tbody>
+      <tbody id="answerBody"></tbody>
     </table>
   </section>
 
@@ -406,7 +316,7 @@
   </div>
 </main>
 
-<script src="ledger.data.js"></script>
+<script src="cases.data.js"></script>
 <script src="ext/scripts.js"></script>
 <script>
 (function () {
@@ -416,6 +326,107 @@
   var boot = document.getElementById("boot");
   var extBtn = document.getElementById("extBtn");
   var LEDGER_KEY = "ledger_file";
+
+  /**
+   * 两个案例：工单表格 / 豆瓣卡片列表。
+   *
+   * 面板代码一个字没改 —— 换案例只是换 iframe 里那个页面、换台账、换文案。
+   * 这本身就是演示要说的话：同一套采集逻辑，换一种页面形态照样能读。
+   */
+  var CASES = window.DEMO_CASES;
+  var curCase = CASES.order[0];
+
+  function paintCases() {
+    var bar = document.getElementById("cases");
+    bar.innerHTML = "";
+    var cap = document.createElement("span");
+    cap.className = "cap";
+    cap.textContent = "换个案例试试：";
+    bar.appendChild(cap);
+    CASES.order.forEach(function (id) {
+      var c = CASES.data[id];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "case" + (id === curCase ? " on" : "");
+      b.appendChild(document.createTextNode(c.name));
+      var k = document.createElement("span");
+      k.className = "k";
+      k.textContent = c.short;
+      b.appendChild(k);
+      b.onclick = function () { switchCase(id); };
+      bar.appendChild(b);
+    });
+  }
+
+  function paintCase(id) {
+    var c = CASES.data[id];
+    document.getElementById("pageTitle").textContent = c.title;
+    document.getElementById("pageLead").textContent = c.lead;
+    document.getElementById("addrUrl").textContent = c.url;
+    document.getElementById("answerTitle").textContent = c.answerTitle;
+    document.getElementById("answerSub").textContent = c.answerSub;
+    document.getElementById("keyTh").textContent = c.keyLabel;
+    document.getElementById("autoNote").textContent = c.autoNote;
+
+    var st = document.getElementById("steps");
+    st.innerHTML = "";
+    c.steps.forEach(function (t, i) {
+      var d = document.createElement("div");
+      d.className = "step";
+      var n = document.createElement("div");
+      n.className = "n";
+      n.textContent = i + 1;
+      var tt = document.createElement("div");
+      tt.className = "t";
+      tt.textContent = t;
+      d.appendChild(n);
+      d.appendChild(tt);
+      st.appendChild(d);
+    });
+
+    var tb = document.getElementById("answerBody");
+    tb.innerHTML = "";
+    c.answer.forEach(function (r) {
+      var tr = document.createElement("tr");
+      var td1 = document.createElement("td");
+      var sp = document.createElement("span");
+      sp.className = "pill " + (r.type === "漏录" ? "miss" : r.type === "忘删" ? "extra" : "diff");
+      sp.textContent = r.type;
+      td1.appendChild(sp);
+      var td2 = document.createElement("td");
+      var code = document.createElement("code");
+      code.textContent = r.key;
+      td2.appendChild(code);
+      var td3 = document.createElement("td");
+      td3.textContent = r.sys || "页面上没有";
+      var td4 = document.createElement("td");
+      if (r.led) {
+        td4.textContent = r.led;
+      } else {
+        td4.textContent = "没有这一行";
+        td4.style.color = "var(--ink3)";
+      }
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tr.appendChild(td3);
+      tr.appendChild(td4);
+      tb.appendChild(tr);
+    });
+    paintCases();
+  }
+
+  function switchCase(id) {
+    if (id === curCase) return;
+    // 一键流程正跑着的时候换案例，两边都会乱
+    var ab = document.getElementById("autoBtn");
+    if (ab && ab.disabled) return;
+    curCase = id;
+    paintCase(id);
+    boot.classList.remove("gone");
+    boot.innerHTML = "<div>正在加载扩展…</div>";
+    // 换 iframe 文档 = 重新走一遍启动（bootedDoc 认文档，会自动再跑一次）
+    frame.src = CASES.data[id].sys + "?t=" + Date.now();
+  }
   // 启动只跑一次。iframe 可能在脚本执行之前就 load 完了（缓存命中时尤其快），
   // 那样 load 事件已经过去，只挂监听就会永远停在"正在加载扩展…"。
   // 但也不能只看 readyState：iframe 还没开始导航时，它的初始文档是 about:blank，
@@ -452,9 +463,11 @@
    */
   function installEnv(w, version) {
     var mem = Object.create(null);
+    // 台账跟着当前案例走：工单用台账_模拟.xlsx，豆瓣用台账_豆瓣.xlsx
+    var lg = window.DEMO_CASES.data[curCase].ledger;
     mem[LEDGER_KEY] = {
-      name: window.DEMO_LEDGER.name,
-      data: window.DEMO_LEDGER.b64,
+      name: lg.name,
+      data: lg.b64,
       savedAt: Date.now()
     };
 
@@ -574,7 +587,7 @@
   }
 
   async function bootDemo() {
-    if (!window.GD_FILES || !window.DEMO_LEDGER) {
+    if (!window.GD_FILES || !window.DEMO_CASES) {
       throw new Error("缺少 demo 资源，请先运行 工作脚本/build_site.py");
     }
     var w = frame.contentWindow;
@@ -609,7 +622,7 @@
     var doc = frame.contentDocument;
     if (!doc) return;
     // 还是 about:blank 或别的中间文档：等真正的 system.html 到位再启动
-    if (!/system\.html/.test(doc.URL || "")) return;
+    if (!/system[\w-]*\.html/.test(doc.URL || "")) return;
     if (bootedDoc === doc) return;
     bootedDoc = doc;
     bootDemo().catch(function (e) {
@@ -725,6 +738,9 @@
   }
 
   autoBtn.addEventListener("click", autoRun);
+
+  // 首屏文案与答案表由案例数据渲染，静态 HTML 只留骨架
+  paintCase(curCase);
 })();
 </script>
 </body>

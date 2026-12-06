@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>豆瓣读书 - 新书速递</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111;
+    font: 13px/1.6 Helvetica, Arial, "Microsoft YaHei", sans-serif; }
+  .top { background: #f0f3f5; border-bottom: 1px solid #e5e9ef; }
+  .top .in { max-width: 1080px; margin: 0 auto; height: 44px; display: flex; align-items: center; gap: 16px; padding: 0 14px; }
+  .logo { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; color: #1f9e4f; }
+  .logo i { width: 22px; height: 22px; border-radius: 4px; background: #1f9e4f; display: block; }
+  .top .nav { display: flex; gap: 14px; color: #3f4a56; font-size: 13px; }
+  .top .nav b { color: #111; }
+  .search { margin-left: auto; display: flex; gap: 6px; }
+  .search input { height: 26px; width: 170px; border: 1px solid #d5dbe2; border-radius: 3px; padding: 0 8px; font-size: 12px; }
+  .search button { height: 26px; padding: 0 12px; border: 1px solid #d5dbe2; background: #fff; border-radius: 3px; cursor: pointer; font-size: 12px; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 14px 14px 6px; }
+  h1 { font-size: 18px; margin: 0 0 2px; }
+  .sub { color: #8a9199; font-size: 12px; margin-bottom: 10px; }
+
+  /* 每页 10 本，2 列 5 行 —— 正好一屏。只读可见行的采集不会漏 */
+  .list { list-style: none; margin: 0; padding: 0; display: none;
+    grid-template-columns: 1fr 1fr; gap: 4px 22px; }
+  .list.on { display: grid; }
+  .subject-item { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #eef1f4; }
+  .pic { flex: none; width: 44px; height: 62px; border-radius: 2px;
+    background: linear-gradient(140deg, #33475b, #5b7c99); }
+  .info { min-width: 0; flex: 1; }
+  .info h2 { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .info h2 a { color: #1f9e4f; text-decoration: none; }
+  .info h2 a:hover { text-decoration: underline; }
+  .pub { color: #8a9199; font-size: 12px; margin-top: 1px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .star { margin-top: 1px; }
+  .star { color: #f5a623; font-size: 12.5px; font-weight: 700; }
+  .star .pl { color: #9aa1a9; font-size: 11.5px; font-weight: 400; margin-left: 4px; }
+  .buy .price { color: #c8342f; font-size: 12px; }
+
+  .pager { display: flex; align-items: center; gap: 4px; margin: 10px 0 14px; justify-content: center; }
+  .pager button { min-width: 30px; height: 27px; padding: 0 9px; border: 1px solid #e0e4ea;
+    background: #fff; border-radius: 3px; cursor: pointer; font-size: 12.5px; color: #3f4a56; }
+  .pager button:hover:not(:disabled) { border-color: #1f9e4f; color: #1f9e4f; }
+  .pager button.on { background: #1f9e4f; border-color: #1f9e4f; color: #fff; }
+  .pager button:disabled { opacity: .45; cursor: not-allowed; }
+  .pager .info { color: #8a9199; font-size: 12px; margin: 0 8px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="in">
+    <span class="logo"><i></i>豆瓣读书</span>
+    <div class="nav"><span>首页</span><span>书影音</span><b>新书速递</b><span>分类</span><span>排行榜</span></div>
+    <div class="search"><input placeholder="搜索书名、作者、出版社"><button>搜索</button></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>新书速递</h1>
+  <div class="sub">共 55 本 / 分 6 页，每页 10 本 · 演示用的本地副本，不联网</div>
+  <ul class="list page on" data-page="1">
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="秦二世必须死">秦二世必须死</a></h2>
+          <div class="pub">作者：马伯庸</div>
+          <div class="star">6.7分<span class="pl">(5,295人评价)</span></div>
+          <div class="buy"><span class="price">118.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="素食者">素食者</a></h2>
+          <div class="pub">作者：[韩] 韩江</div>
+          <div class="star">8.1分<span class="pl">(163,733人评价)</span></div>
+          <div class="buy"><span class="price">48.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="油炸绿番茄">油炸绿番茄</a></h2>
+          <div class="pub">作者：[美] 范妮・弗拉格</div>
+          <div class="star">8.6分<span class="pl">(20,816人评价)</span></div>
+          <div class="buy"><span class="price">59.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="额尔古纳河右岸">额尔古纳河右岸</a></h2>
+          <div class="pub">作者：迟子建</div>
+          <div class="star">8.9分<span class="pl">(83,164人评价)</span></div>
+          <div class="buy"><span class="price">32.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="恶意">恶意</a></h2>
+          <div class="pub">作者：[日] 东野圭吾</div>
+          <div class="star">8.7分<span class="pl">(175,095人评价)</span></div>
+          <div class="buy"><span class="price">39.50元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="长安的荔枝">长安的荔枝</a></h2>
+          <div class="pub">作者：马伯庸</div>
+          <div class="star">8.5分<span class="pl">(274,573人评价)</span></div>
+          <div class="buy"><span class="price">45.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="桃花源没事儿">桃花源没事儿</a></h2>
+          <div class="pub">作者：马伯庸</div>
+          <div class="star">7.6分<span class="pl">(21,613人评价)</span></div>
+          <div class="buy"><span class="price">48.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="咸的玩笑">咸的玩笑</a></h2>
+          <div class="pub">作者：刘震云</div>
+          <div class="star">8.4分<span class="pl">(18,877人评价)</span></div>
+          <div class="buy"><span class="price">69.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="流俗地">流俗地</a></h2>
+          <div class="pub">作者：[马来西亚] 黎紫书</div>
+          <div class="star">9.1分<span class="pl">(51,322人评价)</span></div>
+          <div class="buy"><span class="price">55.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="太白金星有点烦">太白金星有点烦</a></h2>
+          <div class="pub">作者：马伯庸</div>
+          <div class="star">9.0分<span class="pl">(156,311人评价)</span></div>
+          <div class="buy"><span class="price">45.00元</span></div>
+        </div>
+      </li>
+  </ul>
+  <ul class="list page" data-page="2">
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="椭圆形午后">椭圆形午后</a></h2>
+          <div class="pub">作者：沈大成</div>
+          <div class="star">8.4分<span class="pl">(246人评价)</span></div>
+          <div class="buy"><span class="price">59.80元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="窄门">窄门</a></h2>
+          <div class="pub">作者：[法] 安德烈・纪德</div>
+          <div class="star">7.1分<span class="pl">(72,682人评价)</span></div>
+          <div class="buy"><span class="price">45.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="夜晚的潜水艇">夜晚的潜水艇</a></h2>
+          <div class="pub">作者：陈春成</div>
+          <div class="star">8.3分<span class="pl">(95,014人评价)</span></div>
+          <div class="buy"><span class="price">52.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="抄写员巴特比">抄写员巴特比</a></h2>
+          <div class="pub">作者：[美] 赫尔曼・梅尔维尔</div>
+          <div class="star">8.1分<span class="pl">(4,093人评价)</span></div>
+          <div class="buy"><span class="price">32.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="活着">活着</a></h2>
+          <div class="pub">作者：余华</div>
+          <div class="star">9.4分<span class="pl">(931,261人评价)</span></div>
+          <div class="buy"><span class="price">28.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="走在蓝色的田野上">走在蓝色的田野上</a></h2>
+          <div class="pub">作者：[爱尔兰] 克莱尔・吉根</div>
+          <div class="star">8.2分<span class="pl">(5,652人评价)</span></div>
+          <div class="buy"><span class="price">55.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="绝叫">绝叫</a></h2>
+          <div class="pub">作者：[日] 叶真中显</div>
+          <div class="star">8.9分<span class="pl">(159,369人评价)</span></div>
+          <div class="buy"><span class="price">58.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="呼啸山庄">呼啸山庄</a></h2>
+          <div class="pub">作者：[英] 艾米莉・勃朗特</div>
+          <div class="star">9.1分<span class="pl">(1,180人评价)</span></div>
+          <div class="buy"><span class="price">65.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="一句顶一万句">一句顶一万句</a></h2>
+          <div class="pub">作者：刘震云</div>
+          <div class="star">9.0分<span class="pl">(40,211人评价)</span></div>
+          <div class="buy"><span class="price">68.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="白夜行">白夜行</a></h2>
+          <div class="pub">作者：[日] 东野圭吾</div>
+          <div class="star">9.2分<span class="pl">(547,417人评价)</span></div>
+          <div class="buy"><span class="price">39.50元</span></div>
+        </div>
+      </li>
+  </ul>
+  <ul class="list page" data-page="3">
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="梦境之书">梦境之书</a></h2>
+          <div class="pub">作者：[德] 米切尔・恩德</div>
+          <div class="star">8.7分<span class="pl">(135人评价)</span></div>
+          <div class="buy"><span class="price">68.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="献给阿尔吉侬的花束">献给阿尔吉侬的花束</a></h2>
+          <div class="pub">作者：[美] 丹尼尔・凯斯</div>
+          <div class="star">9.1分<span class="pl">(142,144人评价)</span></div>
+          <div class="buy"><span class="price">36.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="昨日之旅">昨日之旅</a></h2>
+          <div class="pub">作者：[奥] 斯蒂芬・茨威格</div>
+          <div class="star">8.5分<span class="pl">(9,826人评价)</span></div>
+          <div class="buy"><span class="price">39.80元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="罗杰疑案">罗杰疑案</a></h2>
+          <div class="pub">作者：[英] 阿加莎・克里斯蒂</div>
+          <div class="star">9.2分<span class="pl">(106,647人评价)</span></div>
+          <div class="buy"><span class="price">28.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="老孩子的故事">老孩子的故事</a></h2>
+          <div class="pub">作者：[德] 燕妮・埃彭贝克</div>
+          <div class="star">8.0分<span class="pl">(406人评价)</span></div>
+          <div class="buy"><span class="price">58.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="我的天才女友">我的天才女友</a></h2>
+          <div class="pub">作者：[意] 埃莱娜・费兰特</div>
+          <div class="star">9.2分<span class="pl">(104,385人评价)</span></div>
+          <div class="buy"><span class="price">62.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="食南之徒">食南之徒</a></h2>
+          <div class="pub">作者：马伯庸</div>
+          <div class="star">8.2分<span class="pl">(55,785人评价)</span></div>
+          <div class="buy"><span class="price">56.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="外面是夏天">外面是夏天</a></h2>
+          <div class="pub">作者：[韩] 金爱烂</div>
+          <div class="star">8.7分<span class="pl">(44,535人评价)</span></div>
+          <div class="buy"><span class="price">48.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="我才不想做家务">我才不想做家务</a></h2>
+          <div class="pub">作者：纪静蓉</div>
+          <div class="star">9.1分<span class="pl">(803人评价)</span></div>
+          <div class="buy"><span class="price">59.90元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="蛇结">蛇结</a></h2>
+          <div class="pub">作者：[法] 弗朗索瓦・莫里亚克</div>
+          <div class="star">8.3分<span class="pl">(16,422人评价)</span></div>
+          <div class="buy"><span class="price">58.00元</span></div>
+        </div>
+      </li>
+  </ul>
+  <ul class="list page" data-page="4">
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="一桩事先张扬的凶杀案">一桩事先张扬的凶杀案</a></h2>
+          <div class="pub">作者：[哥伦比亚] 加西亚・马尔克斯</div>
+          <div class="star">8.7分<span class="pl">(68,620人评价)</span></div>
+          <div class="buy"><span class="price">25.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="13 67">13 67</a></h2>
+          <div class="pub">作者：陳浩基</div>
+          <div class="star">9.1分<span class="pl">(32,494人评价)</span></div>
+          <div class="buy"><span class="price">77.80元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="酒吧长谈">酒吧长谈</a></h2>
+          <div class="pub">作者：[秘鲁] 马里奥・巴尔加斯・略萨</div>
+          <div class="star">9.4分<span class="pl">(12,947人评价)</span></div>
+          <div class="buy"><span class="price">128.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="卡拉马佐夫兄弟">卡拉马佐夫兄弟</a></h2>
+          <div class="pub">作者：[俄] 陀思妥耶夫斯基</div>
+          <div class="star">9.6分<span class="pl">(57,276人评价)</span></div>
+          <div class="buy"><span class="price">78.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="世界诞生之日">世界诞生之日</a></h2>
+          <div class="pub">作者：[美] 厄休拉・勒古恩</div>
+          <div class="star">9.4分<span class="pl">(162人评价)</span></div>
+          <div class="buy"><span class="price">98.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="斯通纳">斯通纳</a></h2>
+          <div class="pub">作者：[美] 约翰・威廉斯</div>
+          <div class="star">8.8分<span class="pl">(73,283人评价)</span></div>
+          <div class="buy"><span class="price">49.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="悉达多">悉达多</a></h2>
+          <div class="pub">作者：[德] 赫尔曼・黑塞</div>
+          <div class="star">9.1分<span class="pl">(191,092人评价)</span></div>
+          <div class="buy"><span class="price">32.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="月亮谋杀案">月亮谋杀案</a></h2>
+          <div class="pub">作者：[英] 安东尼・霍洛维茨</div>
+          <div class="star">7.8分<span class="pl">(2,338人评价)</span></div>
+          <div class="buy"><span class="price">98.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="百年孤独">百年孤独</a></h2>
+          <div class="pub">作者：[哥伦比亚] 加西亚・马尔克斯</div>
+          <div class="star">9.3分<span class="pl">(483,029人评价)</span></div>
+          <div class="buy"><span class="price">39.50元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="沧浪之水">沧浪之水</a></h2>
+          <div class="pub">作者：阎真</div>
+          <div class="star">8.4分<span class="pl">(46,590人评价)</span></div>
+          <div class="buy"><span class="price">26.00元</span></div>
+        </div>
+      </li>
+  </ul>
+  <ul class="list page" data-page="5">
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="许三观卖血记">许三观卖血记</a></h2>
+          <div class="pub">作者：余华</div>
+          <div class="star">9.2分<span class="pl">(208,628人评价)</span></div>
+          <div class="buy"><span class="price">24.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="局外人">局外人</a></h2>
+          <div class="pub">作者：[法] 阿尔贝・加缪</div>
+          <div class="star">9.1分<span class="pl">(87,587人评价)</span></div>
+          <div class="buy"><span class="price">32.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="大明王朝 1566">大明王朝 1566</a></h2>
+          <div class="pub">作者：刘和平</div>
+          <div class="star">9.5分<span class="pl">(24,659人评价)</span></div>
+          <div class="buy"><span class="price">88.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="逃走的人">逃走的人</a></h2>
+          <div class="pub">作者：李颖迪</div>
+          <div class="star">8.1分<span class="pl">(401人评价)</span></div>
+          <div class="buy"><span class="price">59.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="圣母">圣母</a></h2>
+          <div class="pub">作者：[日] 秋吉理香子</div>
+          <div class="star">8.1分<span class="pl">(85,273人评价)</span></div>
+          <div class="buy"><span class="price">42.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="两京十五日">两京十五日</a></h2>
+          <div class="pub">作者：马伯庸</div>
+          <div class="star">8.0分<span class="pl">(37,002人评价)</span></div>
+          <div class="buy"><span class="price">113.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="三体">三体</a></h2>
+          <div class="pub">作者：刘慈欣</div>
+          <div class="star">8.9分<span class="pl">(519,679人评价)</span></div>
+          <div class="buy"><span class="price">23.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="你的夏天还好吗？之后">你的夏天还好吗？之后</a></h2>
+          <div class="pub">作者：[韩] 金爱烂</div>
+          <div class="star">7.1分<span class="pl">(4,068人评价)</span></div>
+          <div class="buy"><span class="price">52.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="解忧杂货店">解忧杂货店</a></h2>
+          <div class="pub">作者：[日] 东野圭吾</div>
+          <div class="star">8.5分<span class="pl">(790,035人评价)</span></div>
+          <div class="buy"><span class="price">39.50元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="继女">继女</a></h2>
+          <div class="pub">作者：[英] 卡罗琳・布莱克伍德</div>
+          <div class="star">7.9分<span class="pl">(580人评价)</span></div>
+          <div class="buy"><span class="price">45.00元</span></div>
+        </div>
+      </li>
+  </ul>
+  <ul class="list page" data-page="6">
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="遥远的救世主">遥远的救世主</a></h2>
+          <div class="pub">作者：豆豆</div>
+          <div class="star">7.8分<span class="pl">(1,013人评价)</span></div>
+          <div class="buy"><span class="price">600.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="爸爸的生化危机">爸爸的生化危机</a></h2>
+          <div class="pub">作者：[韩] 赵艺恩</div>
+          <div class="star">7.6分<span class="pl">(148,899人评价)</span></div>
+          <div class="buy"><span class="price">49.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="镜中迷宫">镜中迷宫</a></h2>
+          <div class="pub">作者：[德] 米切尔・恩德</div>
+          <div class="star">8.0分<span class="pl">(67人评价)</span></div>
+          <div class="buy"><span class="price">68.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="追风筝的人">追风筝的人</a></h2>
+          <div class="pub">作者：[美] 卡勒德・胡赛尼尔</div>
+          <div class="star">8.9分<span class="pl">(832,427人评价)</span></div>
+          <div class="buy"><span class="price">29.00元</span></div>
+        </div>
+      </li>
+      <li class="subject-item">
+        <div class="pic"></div>
+        <div class="info">
+          <h2><a href="#" title="献给阿尔吉侬的玫瑰花束">献给阿尔吉侬的玫瑰花束</a></h2>
+          <div class="pub">作者：[美] 丹尼尔・凯斯</div>
+          <div class="star">9.0分<span class="pl">(45,352人评价)</span></div>
+          <div class="buy"><span class="price">48.00元</span></div>
+        </div>
+      </li>
+  </ul>
+  <div class="pager">
+    <button id="prev">上一页</button>
+    <span class="info">第 <b id="cur">1</b> / <b id="all">6</b> 页</span>
+    <button class="pn on" data-goto="1">1</button><button class="pn" data-goto="2">2</button><button class="pn" data-goto="3">3</button><button class="pn" data-goto="4">4</button><button class="pn" data-goto="5">5</button><button class="pn" data-goto="6">6</button>
+    <button id="next">下一页</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var PAGE = 6, cur = 0;
+  var pages = [].slice.call(document.querySelectorAll('.list'));
+  var nums = [].slice.call(document.querySelectorAll('.pager button[data-goto]'));
+  function render() {
+    pages.forEach(function (p, i) { p.classList.toggle('on', i === cur); });
+    nums.forEach(function (b, i) { b.classList.toggle('on', i === cur); });
+    document.getElementById('cur').textContent = cur + 1;
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === PAGE - 1;
+    window.scrollTo(0, 0);
+  }
+  document.getElementById('prev').onclick = function () { if (cur > 0) { cur--; render(); } };
+  document.getElementById('next').onclick = function () { if (cur < PAGE - 1) { cur++; render(); } };
+  nums.forEach(function (b) { b.onclick = function () { cur = parseInt(b.dataset.goto, 10) - 1; render(); }; });
+  render();
+})();
+</script>
+</body>
+</html>
