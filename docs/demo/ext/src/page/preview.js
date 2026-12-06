@@ -582,6 +582,20 @@
     function renderAlerts() {
       const pv = getState();
       alerts.innerHTML = "";
+      // 采集进度单独一条，覆盖式更新：翻完 24 页就只剩"已采齐"，不会留下
+      // "当前累计 10 条"这种过期的历史记录
+      const pr = pv && pv.progress;
+      if (pr && pr.text) {
+        const box = el("div", "alert " + (pr.level === "alarm" ? "block" : "info"));
+        box.append(el("span", "tag", pr.level === "ok" ? "已采齐" : "进度"));
+        const wrap = el("span");
+        (pr.lines || [pr.text]).forEach((t, i) => {
+          if (i) wrap.appendChild(el("br"));
+          wrap.appendChild(document.createTextNode(t));
+        });
+        box.append(wrap);
+        alerts.appendChild(box);
+      }
       const list = GD.preview.issues(pv);
       // 只把真正需要人看的放上来；正常采集不占地方
       for (const it of list.slice(0, 6)) {
@@ -591,7 +605,9 @@
         alerts.appendChild(box);
       }
       // 采集过程的异常单独列，让"页面说 137 条、只采到 120 条"这类信息不至于被埋掉
-      const anomalies = (pv.anomalies || []).filter((a) => a.level !== "alarm");
+      const anomalies = (pv.anomalies || []).filter(
+        (a) => a.level !== "alarm" && !(GD.preview.isProgressText && GD.preview.isProgressText(a.text))
+      );
       for (const a of anomalies.slice(0, 3)) {
         const box = el("div", "alert info");
         box.append(el("span", "tag", "采集"));

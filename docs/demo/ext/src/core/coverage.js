@@ -37,11 +37,24 @@
   function check(input) {
     const o = input || {};
     const msgs = [];
+    // items 比 messages 多带一个 kind：调用方要据此决定"这条是页内事实，
+    // 值得记进异常清单"还是"这条只是此刻的进度，翻下一页就过期"。
+    //   rows  —— 页面上有 N 行，只读出 M 条（页内事实，不会随进度失效）
+    //   total —— 页面说共 N 条，当前累计 M 条（进度）
+    //   pages —— 页面共 N 页，已识别 M 页（进度）
+    //   done  —— 已采齐（终态，只为替换掉前面那条进度，不算异常）
+    const items = [];
     let level = LEVELS.OK;
 
     const bump = (lv) => {
       if (lv === LEVELS.ALARM) level = LEVELS.ALARM;
       else if (lv === LEVELS.WARN && level !== LEVELS.ALARM) level = LEVELS.WARN;
+    };
+
+    const push = (kind, lv, text) => {
+      items.push({ kind: kind, level: lv, text: text });
+      msgs.push(text);
+      bump(lv);
     };
 
     const parsed = num(o.parsed) || 0;
@@ -56,34 +69,50 @@
       const miss = expected - parsed;
       // 差一条可能是表头/合计行被正确跳过，差多了才报
       if (miss >= 2) {
-        msgs.push(`页面上有 ${expected} 行，只读出 ${parsed} 条，可能漏了 ${miss} 条。`);
-        bump(LEVELS.WARN);
+        push("rows", LEVELS.WARN, `页面上有 ${expected} 行，只读出 ${parsed} 条，可能漏了 ${miss} 条。`);
       }
     }
 
     // 2) 页面声明总数
     const total = num(pg.total);
+    let totalDone = false;
     if (total !== null && total > 0 && collected > 0) {
       if (collected < total) {
         const gap = total - collected;
-        msgs.push(`页面说共 ${total} 条，当前累计 ${collected} 条，还差 ${gap} 条。`);
-        bump(gap > total * 0.2 ? LEVELS.ALARM : LEVELS.WARN);
+        push("total", gap > total * 0.2 ? LEVELS.ALARM : LEVELS.WARN,
+          `页面说共 ${total} 条，当前累计 ${collected} 条，还差 ${gap} 条。`);
       } else if (collected > total) {
-        msgs.push(`累计 ${collected} 条，比页面声明的 ${total} 条多，可能有重复：${dup} 条内容雷同。`);
-        bump(LEVELS.WARN);
+        push("total", LEVELS.WARN,
+          `累计 ${collected} 条，比页面声明的 ${total} 条多，可能有重复：${dup} 条内容雷同。`);
+      } else {
+        totalDone = true;
       }
     }
 
     // 3) 翻页进度
     const pages = num(pg.pages);
-    if (pages !== null && pages > 0 && pagesScanned > 0 && pagesScanned < pages) {
-      msgs.push(`页面共 ${pages} 页，已识别 ${pagesScanned} 页，还有 ${pages - pagesScanned} 页没翻。`);
-      bump(LEVELS.WARN);
+    let pagesDone = false;
+    if (pages !== null && pages > 0 && pagesScanned > 0) {
+      if (pagesScanned < pages) {
+        push("pages", LEVELS.WARN, `页面共 ${pages} 页，已识别 ${pagesScanned} 页，还有 ${pages - pagesScanned} 页没翻。`);
+      } else {
+        pagesDone = true;
+      }
+    }
+
+    // 4) 终态：只有"条数"和"页数"两个信号都齐了，才敢说采齐；
+    //    页面没写条数或页数时不硬凑这句话，免得变成假安全感。
+    if (totalDone || pagesDone) {
+      const bits = [];
+      if (totalDone) bits.push(`页面声明 ${total} 条，已采齐`);
+      if (pagesDone) bits.push(`共 ${pages} 页，都翻过了`);
+      items.push({ kind: "done", level: LEVELS.OK, text: bits.join("；") + "。" });
     }
 
     return {
       level,
       messages: msgs,
+      items,
       numbers: { parsed, expected, collected, total, pages, pagesScanned, dup },
     };
   }

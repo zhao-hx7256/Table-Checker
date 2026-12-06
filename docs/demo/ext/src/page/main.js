@@ -557,9 +557,17 @@
     for (const w of info.warnings || []) {
       GD.preview.addAnomaly(pv, "warn", w, state.pageNo);
     }
-    if (state.coverage && state.coverage.level !== "ok") {
-      for (const m of state.coverage.messages || []) {
-        GD.preview.addAnomaly(pv, state.coverage.level, m, state.pageNo);
+    if (state.coverage) {
+      const items = state.coverage.items || [];
+      // 页内事实（有 20 行只读出 16 条）-> 异常清单，留档
+      for (const it of items) {
+        if (it.kind === "rows") GD.preview.addAnomaly(pv, it.level, it.text, state.pageNo);
+      }
+      // 进度（还差多少条、还有几页）-> 只留最新一条，覆盖旧的，不进异常清单
+      const prog = items.filter((it) => it.kind !== "rows");
+      if (prog.length) {
+        const pending = prog.filter((it) => it.kind !== "done");
+        GD.preview.setProgress(pv, pending.length ? state.coverage.level : "ok", prog.map((it) => it.text));
       }
     }
     const det = info.detectors || {};
@@ -1499,6 +1507,8 @@
       // 否则报告上写着"全部对得上"，其实是只采了一半。
       for (const a of pv.anomalies || []) {
         if (a.level === "info") continue;
+        // 进度类（"还差 N 条"）说的是当时翻到哪儿了，不能当结论里的警告
+        if (GD.preview.isProgressText && GD.preview.isProgressText(a.text)) continue;
         if (!result.warnings.includes(a.text)) result.warnings.push(a.text);
       }
 

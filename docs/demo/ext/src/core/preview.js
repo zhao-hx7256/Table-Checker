@@ -98,6 +98,9 @@
       records: [],
       pages: {},          // { 页号: {at, count, url, detector, region} }
       anomalies: [],      // [{level, text, page, at, hits}]
+      // 采集进度（"还差 230 条""还有 23 页没翻"）。只留最新一条，覆盖式更新：
+      // 它是"此刻的状态"，不是发生过的事故，不能塞进 anomalies 越堆越多。
+      progress: null,     // {level, text, at} | null
       confirmed: false,
       confirmedRevision: -1,
       confirmedAt: 0,
@@ -269,6 +272,35 @@
     const item = { level: lv, text: msg, page: Number(page) || 0, at: Date.now(), hits: 1 };
     pv.anomalies.push(item);
     return item;
+  }
+
+  /**
+   * 采集进度："还差 N 条""还有 N 页没翻"。
+   *
+   * 这类话只在"还没采完"的那一刻成立，翻下一页就得改口。早先它跟别的异常
+   * 一起塞进 anomalies，文案里的累计数一直在变，去重失效，24 页下来能堆
+   * 四五十条"注意"，采完之后还在说"当前累计 10 条"。所以单开一个槽位覆盖更新。
+   *
+   * @param {object} pv
+   * @param {string} level  ok（采齐）/ warn / alarm
+   * @param {string} message 空串表示清掉
+   */
+  function setProgress(pv, level, message) {
+    if (!pv) return null;
+    const list = (Array.isArray(message) ? message : [message]).map(text).filter(Boolean);
+    if (!list.length) {
+      pv.progress = null;
+      return null;
+    }
+    const lv = level === "alarm" || level === "warn" ? level : "ok";
+    pv.progress = { level: lv, lines: list, text: list.join("\n"), at: Date.now() };
+    return pv.progress;
+  }
+
+  /** 老会话里已经把进度写进 anomalies 的，读的时候认出来并忽略（不用迁移数据） */
+  function isProgressText(t) {
+    const s = text(t);
+    return /还差 \d+ 条|还有 \d+ 页没翻|当前累计 \d+ 条|已识别 \d+ 页/.test(s);
   }
 
   /** 用户改一个字段。第一次改之前把机器识别的值冻结到 auto 里，供"看原始证据"用。 */
@@ -463,7 +495,8 @@
       });
     }
     for (const a of (pv && pv.anomalies) || []) {
-      if (a.level === "alarm") out.push({ level: "warn", text: a.text });
+      // 进度类只说明"当时还没翻完"，采完之后再摆出来就是自相矛盾，不计入要留意项
+      if (a.level === "alarm" && !isProgressText(a.text)) out.push({ level: "warn", text: a.text });
     }
     return out;
   }
@@ -500,6 +533,7 @@
     // 用户这时打开预览会看到一堆"来源非法"。重采一般从第一页开始，旧页号基本对得上。
     for (const r of pv.records) r.dup = null;
     pv.anomalies = [];
+    pv.progress = null;
     pv.pages = {};
     pv.confirmed = false;
     pv.confirmedRevision = -1;
@@ -639,6 +673,8 @@
     find,
     upsert,
     addAnomaly,
+    setProgress,
+    isProgressText,
     editField,
     deleteRecord,
     restoreRecord,
