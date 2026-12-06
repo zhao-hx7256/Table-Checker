@@ -53,6 +53,7 @@
   .nav-links a { color: var(--ink2); }
   .nav-links a:hover { color: var(--brand); text-decoration: none; }
   .nav-links a.on { color: var(--brand); font-weight: 500; }
+  .nav-links .only { font-size: 12.5px; color: var(--ink3); }
 
   main { max-width: 1360px; margin: 0 auto; padding: 24px 28px 70px; }
 
@@ -147,6 +148,12 @@
   }
   .boot.gone { display: none; }
   .boot .err { color: #b42318; font-family: ui-monospace, Consolas, monospace; font-size: 12px; max-width: 620px; }
+  .boot button {
+    height: 30px; padding: 0 15px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--brand); background: #fff; color: var(--brand);
+    font-size: 12.8px; font-family: inherit;
+  }
+  .boot button:hover { background: var(--brand); color: #fff; }
 
   /* ---------- 答案表 ---------- */
   .answer { margin-top: 40px; }
@@ -207,14 +214,8 @@
 
 <nav class="nav">
   <div class="nav-in">
-    <a class="brand" href="../index.html"><i></i>表格核对助手</a>
-    <div class="nav-links">
-      <a href="index.html" class="on">在线演示</a>
-      <a href="../prd.html">需求文档</a>
-      <a href="../eval.html">评测报告</a>
-      <a href="../product.html">安装使用</a>
-      <a href="../index.html">项目首页</a>
-    </div>
+    <span class="brand"><i></i>表格核对助手 · 在线演示</span>
+    <div class="nav-links"><span class="only">面板挡住表格时，拖它顶部的标题条就能挪开</span></div>
   </div>
 </nav>
 
@@ -222,7 +223,8 @@
   <header class="head">
     <h1>在一个模拟的政务工单系统里，完整走一遍核对</h1>
     <p class="lead">
-      网页上是 18 条工单，Excel 台账里也是 18 条，但不是同一批。点几下，看它把两边的漏录、忘删、状态不一致逐条挑出来。
+      网页上是 240 条工单，分 24 页；Excel 台账里是 238 条，还有 3 条是上个月没清掉的旧单。
+      点几下，看它把两边的漏录、忘删、字段不一致逐条挑出来。
     </p>
     <p class="trust">
       <b>这不是截图，也不是重画的界面。</b>面板加载的是发布包里的同一份 <code>src/*.js</code>（33 个文件，与上架版本一致），
@@ -230,7 +232,7 @@
     </p>
     <div class="autorun">
       <button id="autoBtn" type="button">一键走完整流程</button>
-      <span>自动按下面三步点一遍，约 12 秒；想自己动手就别点它。</span>
+      <span>自动按下面三步点一遍，会把 24 页翻完，约 35 秒；想自己动手就别点它。</span>
     </div>
   </header>
 
@@ -264,7 +266,7 @@
     </div>
     <div class="step">
       <div class="n">2</div>
-      <div class="t">翻到第 2 页<em>，它自己跟读</em></div>
+      <div class="t">一路翻到第 24 页<em>，每翻一页它自己跟读</em></div>
     </div>
     <div class="step">
       <div class="n">3</div>
@@ -273,15 +275,16 @@
   </div>
 
   <section class="answer">
-    <h2>这次演示埋了 4 处差异，你可以逐条核对</h2>
+    <h2>这次演示埋了 14 处差异，你可以逐条核对</h2>
     <p class="sub">
-      示例台账里有 18 条工单，页面上也有 18 条，但不是同一批。工具应该不多不少地找出下面这 4 处——
+      页面 240 条、台账 238 条，差的不只是条数：有 5 条抄漏了，有 3 条上月旧单忘了删，
+      还有 6 条编号对得上但字段对不上。工具应该不多不少地找出下面这 14 条——
       如果它报出别的，那就是误报。
     </p>
     <table>
       <thead>
         <tr>
-          <th style="width:96px">类型</th>
+          <th style="width:132px">类型</th>
           <th style="width:158px">工单编号</th>
           <th>网页上的值</th>
           <th>台账里的值</th>
@@ -290,27 +293,87 @@
       <tbody>
         <tr>
           <td><span class="pill miss">漏录</span></td>
-          <td><code>GD20241126004</code></td>
-          <td>路灯损坏需要维修 · 已提交</td>
+          <td><code>GD20241106001</code></td>
+          <td>柳树屯村危房改造材料要求不明 · 待处理</td>
+          <td style="color:var(--ink3)">没有这一行</td>
+        </tr>
+        <tr>
+          <td><span class="pill miss">漏录</span></td>
+          <td><code>GD20241109003</code></td>
+          <td>南街社区土地流转合同到期 · 已提交</td>
+          <td style="color:var(--ink3)">没有这一行</td>
+        </tr>
+        <tr>
+          <td><span class="pill miss">漏录</span></td>
+          <td><code>GD20241113006</code></td>
+          <td>工业园社区课后服务收费不透明 · 待处理</td>
+          <td style="color:var(--ink3)">没有这一行</td>
+        </tr>
+        <tr>
+          <td><span class="pill miss">漏录</span></td>
+          <td><code>GD20241116003</code></td>
+          <td>工业园社区宅基地界址纠纷 · 处理中</td>
+          <td style="color:var(--ink3)">没有这一行</td>
+        </tr>
+        <tr>
+          <td><span class="pill miss">漏录</span></td>
+          <td><code>GD20241118008</code></td>
+          <td>西关社区课后服务收费不透明 · 处理中</td>
           <td style="color:var(--ink3)">没有这一行</td>
         </tr>
         <tr>
           <td><span class="pill extra">忘删</span></td>
-          <td><code>GD20241125099</code></td>
+          <td><code>GD20241028003</code></td>
           <td style="color:var(--ink3)">没有这一行</td>
-          <td>上月路灯维修（已办结未删除）· 已办结</td>
+          <td>城区主次干道果皮箱更换 · 已办结</td>
+        </tr>
+        <tr>
+          <td><span class="pill extra">忘删</span></td>
+          <td><code>GD20241029006</code></td>
+          <td style="color:var(--ink3)">没有这一行</td>
+          <td>国庆假期景区周边值守 · 已办结</td>
+        </tr>
+        <tr>
+          <td><span class="pill extra">忘删</span></td>
+          <td><code>GD20241030002</code></td>
+          <td style="color:var(--ink3)">没有这一行</td>
+          <td>秋收期间秸秆禁烧巡查 · 已办结</td>
         </tr>
         <tr>
           <td><span class="pill diff">状态不一致</span></td>
-          <td><code>GD20241126007</code></td>
+          <td><code>GD20241104003</code></td>
+          <td>已提交</td>
+          <td>已办结</td>
+        </tr>
+        <tr>
+          <td><span class="pill diff">状态不一致</span></td>
+          <td><code>GD20241112002</code></td>
           <td>已办结</td>
           <td>处理中</td>
         </tr>
         <tr>
           <td><span class="pill diff">状态不一致</span></td>
-          <td><code>GD20241126013</code></td>
+          <td><code>GD20241117004</code></td>
           <td>已办结</td>
-          <td>已提交</td>
+          <td>处理中</td>
+        </tr>
+        <tr>
+          <td><span class="pill diff">状态不一致</span></td>
+          <td><code>GD20241126006</code></td>
+          <td>处理中</td>
+          <td>已办结</td>
+        </tr>
+        <tr>
+          <td><span class="pill diff">承办单位不一致</span></td>
+          <td><code>GD20241112007</code></td>
+          <td>城管局</td>
+          <td>住建局</td>
+        </tr>
+        <tr>
+          <td><span class="pill diff">承办单位不一致</span></td>
+          <td><code>GD20241122005</code></td>
+          <td>住建局</td>
+          <td>城管局</td>
         </tr>
       </tbody>
     </table>
@@ -339,9 +402,7 @@
   </div>
 
   <div class="foot">
-    <a href="../index.html">← 项目首页</a>
-    <a href="../prd.html">需求文档（九要素 PRD）</a>
-    <a href="../eval.html">评测报告（50 条标注集）</a>
+    演示用的台账与业务系统页面都是本地文件，不联网、不上传任何数据。
   </div>
 </main>
 
@@ -358,7 +419,17 @@
 
   function fail(msg) {
     boot.classList.remove("gone");
-    boot.innerHTML = '<div><div>演示加载失败</div><div class="err">' + msg + "</div></div>";
+    boot.innerHTML =
+      '<div><div>演示没能加载起来</div><div class="err">' + msg + "</div>" +
+      '<div style="margin-top:14px"><button id="retryBtn" type="button">重试一次</button></div></div>';
+    var b = document.getElementById("retryBtn");
+    if (b) {
+      b.onclick = function () {
+        // 重新载入 iframe 再走一遍启动流程，避免在同一个页面里重复注册面板
+        boot.innerHTML = "<div>正在加载扩展…</div>";
+        frame.src = "system.html?t=" + Date.now();
+      };
+    }
   }
 
   /**
@@ -449,8 +520,30 @@
     });
   }
 
+  /**
+   * 取一个脚本的源码，失败重试三次。
+   *
+   * 33 个脚本挨个请求，线上任何一个抖一下，整个演示就停在"加载失败"，还回不去。
+   * 用 fetch 拿下源码再按顺序执行，好处是单个文件可以自己重试，
+   * 而且 33 个请求并发，不用排 33 次队。
+   */
+  async function fetchScript(src, tries) {
+    var last;
+    for (var i = 0; i < (tries || 3); i++) {
+      try {
+        var r = await fetch(src, { cache: "no-cache" });
+        if (!r.ok) throw new Error(r.status);
+        return await r.text();
+      } catch (e) {
+        last = e;
+        await wait(250 * (i + 1));
+      }
+    }
+    throw new Error("脚本加载失败：" + src + "（" + ((last && last.message) || "网络错误") + "）");
+  }
+
   function getVersion() {
-    return fetch("ext/manifest.json")
+    return fetch("ext/manifest.json", { cache: "no-cache" })
       .then(function (r) { return r.json(); })
       .then(function (m) { return m.version; })
       .catch(function () { return "0.22.0"; });
@@ -467,8 +560,20 @@
     var version = await getVersion();
     installEnv(w, version);
 
-    for (var i = 0; i < window.GD_FILES.length; i++) {
-      await loadScript(doc, "ext/" + window.GD_FILES[i]);
+    if (location.protocol === "file:") {
+      // 直接用文件打开时 fetch 读不了本地文件，退回逐个 <script src>
+      for (var k = 0; k < window.GD_FILES.length; k++) {
+        await loadScript(doc, "ext/" + window.GD_FILES[k]);
+      }
+    } else {
+      // 并发取回，按清单顺序执行 —— 顺序和 <script> 依次加载完全一致
+      var srcs = window.GD_FILES.map(function (f) { return "ext/" + f; });
+      var texts = await Promise.all(srcs.map(function (s) { return fetchScript(s); }));
+      for (var i = 0; i < texts.length; i++) {
+        var el = doc.createElement("script");
+        el.textContent = texts[i] + "\n//# sourceURL=" + srcs[i];
+        doc.head.appendChild(el);
+      }
     }
 
     if (!w.__GONGDAN_ASSIST) throw new Error("扩展脚本没有完成初始化");
@@ -540,32 +645,44 @@
       return;
     }
     autoBtn.textContent = "正在演示…";
-    var seq = [
-      { t: ["采集本页并预览"], d: 1700 },
-      { t: ["确认采集并进入核对", "仍然进入核对"], d: 1500 },
-      { page: true, d: 2300 },
-      { t: ["翻完了，去确认"], d: 2300 },
-      { t: ["确认采集并进入核对", "仍然进入核对"], d: 1500 },
-      { t: ["进入核对"], d: 1800 },
-    ];
-    try {
-      for (var i = 0; i < seq.length; i++) {
-        var s = seq[i];
-        if (s.page) {
-          // 中间的「翻到第 2 页」直接点业务系统自己的按钮
-          var nx = [].slice.call(frame.contentDocument.querySelectorAll("button"))
-            .filter(function (b) { return b.textContent.trim() === "下一页" && !b.disabled; })[0];
-          if (nx) nx.click();
-          await wait(s.d);
-          continue;
+
+    // 面板按钮偶尔要等一帧才出现，点不到就再等一轮，避免"点了没反应"
+    async function tap(names, hold, tries) {
+      for (var k = 0; k < (tries || 4); k++) {
+        var b = pick(w, names);
+        if (b) {
+          b.click();
+          await wait(hold);
+          return true;
         }
-        var b = pick(w, s.t);
-        if (b) b.click();
-        await wait(s.d);
+        await wait(400);
       }
+      return false;
+    }
+
+    try {
+      await tap(["采集本页并预览"], 3000);
+      await tap(["确认采集并进入核对", "仍然进入核对"], 1800);
+
+      // 依次翻页：只点系统自己的「下一页」，翻到不能翻为止
+      var doc = frame.contentDocument;
+      for (var p = 1; p < 40; p++) {
+        var nx = [].slice.call(doc.querySelectorAll("button"))
+          .filter(function (b) { return b.textContent.trim() === "下一页" && !b.disabled; })[0];
+        if (!nx) break;
+        nx.click();
+        autoBtn.textContent = "正在演示… 已翻到第 " + (p + 1) + " 页";
+        await wait(950);
+      }
+
+      autoBtn.textContent = "正在演示… 准备核对";
+      await tap(["翻完了，去确认"], 2600);
+      await tap(["确认采集并进入核对", "仍然进入核对"], 1600);
+      await tap(["进入核对"], 2200);
     } finally {
       autoBtn.disabled = false;
       autoBtn.textContent = idle;
+      await wait(10);
     }
   }
 
