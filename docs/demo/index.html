@@ -527,11 +527,27 @@
    * 用 fetch 拿下源码再按顺序执行，好处是单个文件可以自己重试，
    * 而且 33 个请求并发，不用排 33 次队。
    */
+  /**
+   * 带超时的 fetch。
+   *
+   * 线上偶尔会有请求既不返回也不报错（代理抖动、CDN 卡住），fetch 就一直悬着。
+   * 没有超时的话 boot 面板会永远停在"正在加载扩展…"，连重试按钮都出不来，
+   * 用户只能刷新整页。超时当成一次失败，交给重试逻辑处理。
+   */
+  function fetchTimeout(url, ms) {
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 10000);
+    return fetch(url, { cache: "no-cache", signal: ctl ? ctl.signal : undefined }).then(
+      function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); throw e; }
+    );
+  }
+
   async function fetchScript(src, tries) {
     var last;
     for (var i = 0; i < (tries || 3); i++) {
       try {
-        var r = await fetch(src, { cache: "no-cache" });
+        var r = await fetchTimeout(src);
         if (!r.ok) throw new Error(r.status);
         return await r.text();
       } catch (e) {
@@ -543,7 +559,7 @@
   }
 
   function getVersion() {
-    return fetch("ext/manifest.json", { cache: "no-cache" })
+    return fetchTimeout("ext/manifest.json", 5000)
       .then(function (r) { return r.json(); })
       .then(function (m) { return m.version; })
       .catch(function () { return "0.22.0"; });
