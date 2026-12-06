@@ -418,10 +418,13 @@
   var LEDGER_KEY = "ledger_file";
   // 启动只跑一次。iframe 可能在脚本执行之前就 load 完了（缓存命中时尤其快），
   // 那样 load 事件已经过去，只挂监听就会永远停在"正在加载扩展…"。
-  var booting = false;
+  // 但也不能只看 readyState：iframe 还没开始导航时，它的初始文档是 about:blank，
+  // readyState 同样是 complete，此时启动会把环境装到一个马上被替换的文档上。
+  // 所以认文档：只有 system.html 才启动，且同一个文档只启动一次。
+  var bootedDoc = null;
 
   function fail(msg) {
-    booting = false;
+    bootedDoc = null;
     boot.classList.remove("gone");
     boot.innerHTML =
       '<div><div>演示没能加载起来</div><div class="err">' + msg + "</div>" +
@@ -430,7 +433,7 @@
     if (b) {
       b.onclick = function () {
         // 重新载入 iframe 再走一遍启动流程，避免在同一个页面里重复注册面板
-        booting = false;
+        bootedDoc = null;
         boot.innerHTML = "<div>正在加载扩展…</div>";
         frame.src = "system.html?t=" + Date.now();
       };
@@ -603,8 +606,12 @@
   }
 
   function startBoot() {
-    if (booting) return;
-    booting = true;
+    var doc = frame.contentDocument;
+    if (!doc) return;
+    // 还是 about:blank 或别的中间文档：等真正的 system.html 到位再启动
+    if (!/system\.html/.test(doc.URL || "")) return;
+    if (bootedDoc === doc) return;
+    bootedDoc = doc;
     bootDemo().catch(function (e) {
       fail((e && e.message) || String(e));
     });
