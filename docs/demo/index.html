@@ -377,6 +377,7 @@
    */
   var CASES = window.DEMO_CASES;
   var curCase = CASES.order[0];
+  var vidLabel = "播放录屏";
 
   function paintCases() {
     var bar = document.getElementById("cases");
@@ -444,8 +445,8 @@
       }
       v.hidden = false;
       boot.classList.add("gone");
-      document.getElementById("vplayTxt").textContent =
-        "播放录屏" + (c.duration ? " · " + c.duration : "");
+      vidLabel = "播放录屏" + (c.duration ? " · " + c.duration : "");
+      document.getElementById("vplayTxt").textContent = vidLabel;
       document.getElementById("vplay").hidden = false;
     } else {
       v.pause();
@@ -836,17 +837,23 @@
 
   autoBtn.addEventListener("click", autoRun);
 
-  // 录屏的播放键：原生控件只在底部有个小三角，第一次看容易找不到
+  // 录屏的播放键：原生控件只在底部有个小三角，第一次看容易找不到。
+  // 点了之后不立刻消失——线上第一次要等几秒才起来，先改成「正在加载」，
+  // 等真的开始播（playing）再收起来，否则中间那几秒是纯黑屏、没有反馈。
   (function () {
     var v = document.getElementById("vid");
     var play = document.getElementById("vplay");
+    var txt = document.getElementById("vplayTxt");
     play.addEventListener("click", function () {
+      if (v.readyState < 3) txt.textContent = "正在加载…";
       var pr = v.play();
-      if (pr && pr.catch) pr.catch(function () {});
+      if (pr && pr.catch) {
+        pr.catch(function () { txt.textContent = vidLabel; });
+      }
     });
-    v.addEventListener("play", function () { play.hidden = true; });
-    v.addEventListener("pause", function () { play.hidden = false; });
-    v.addEventListener("ended", function () { play.hidden = false; });
+    v.addEventListener("playing", function () { play.hidden = true; txt.textContent = vidLabel; });
+    v.addEventListener("pause", function () { play.hidden = false; txt.textContent = vidLabel; });
+    v.addEventListener("ended", function () { play.hidden = false; txt.textContent = vidLabel; });
   })();
 
   // 首屏文案与答案表由案例数据渲染，静态 HTML 只留骨架
