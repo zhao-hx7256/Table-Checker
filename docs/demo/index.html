@@ -416,8 +416,12 @@
   var boot = document.getElementById("boot");
   var extBtn = document.getElementById("extBtn");
   var LEDGER_KEY = "ledger_file";
+  // 启动只跑一次。iframe 可能在脚本执行之前就 load 完了（缓存命中时尤其快），
+  // 那样 load 事件已经过去，只挂监听就会永远停在"正在加载扩展…"。
+  var booting = false;
 
   function fail(msg) {
+    booting = false;
     boot.classList.remove("gone");
     boot.innerHTML =
       '<div><div>演示没能加载起来</div><div class="err">' + msg + "</div>" +
@@ -426,6 +430,7 @@
     if (b) {
       b.onclick = function () {
         // 重新载入 iframe 再走一遍启动流程，避免在同一个页面里重复注册面板
+        booting = false;
         boot.innerHTML = "<div>正在加载扩展…</div>";
         frame.src = "system.html?t=" + Date.now();
       };
@@ -597,11 +602,19 @@
     boot.classList.add("gone");
   }
 
-  frame.addEventListener("load", function () {
+  function startBoot() {
+    if (booting) return;
+    booting = true;
     bootDemo().catch(function (e) {
       fail((e && e.message) || String(e));
     });
-  });
+  }
+
+  frame.addEventListener("load", startBoot);
+  // 脚本在 body 末尾，iframe 常常已经加载完了：load 事件错过就自己补一次
+  if (frame.contentDocument && frame.contentDocument.readyState === "complete") {
+    startBoot();
+  }
 
   extBtn.addEventListener("click", function () {
     var w = frame.contentWindow;
