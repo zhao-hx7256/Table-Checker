@@ -1187,11 +1187,37 @@
     }
     state.coverage = cover;
 
+    const n = (cover && cover.numbers) || {};
+    const items = (cover && cover.items) || [];
+    const real = items.filter((it) => it.kind === "rows");
+    const prog = items.filter((it) => it.kind === "total" || it.kind === "pages");
+    const done = items.filter((it) => it.kind === "done");
+
     let tone = "";
     let text = bits.join(" · ");
-    if (cover && cover.level !== "ok") {
-      tone = cover.level;
-      text = bits.join(" · ") + "  ⚠ " + cover.messages[0];
+    if (real.length) {
+      // 页内事实：这屏明明有 20 行，只读出 16 条，这才值得红一下
+      tone = "warn";
+      text = bits.join(" · ") + "  ⚠ " + real[0].text;
+    } else if (prog.length) {
+      // 还在翻页。翻页本来就是一页一页攒的，用报警色只会让人以为出错，
+      // 所以这里只说"到第几页了、接着翻"，把"还差 N 条"留在 title 里。
+      const pages = n.pages || 0;
+      const page = n.pagesScanned || state.pageNo || 0;
+      const shortOfTotal = n.total && n.collected < n.total;
+      if (pages && page >= pages && shortOfTotal) {
+        // 页已经翻到头，条数还不够——这时候是真该提醒：可能漏采了
+        tone = "warn";
+        text = bits.join(" · ") + `  ⚠ ${pages} 页都翻过了，累计 ${n.collected} 条，比页面说的 ${n.total} 条少 ${n.total - n.collected} 条`;
+      } else if (pages && page) {
+        text = `已翻到第 ${page}/${pages} 页，请继续翻下一屏 · ${bits.join(" · ")}`;
+      } else {
+        text = `已采 ${n.collected} 条，请继续翻下一屏 · ${bits.join(" · ")}`;
+      }
+    } else if (done.length) {
+      // 采齐了：把"翻完了几页、共多少条"放前面，别让"另见…"把它挤到省略号后面
+      const pages = n.pages || 0;
+      text = `${pages ? pages + " 页都翻过了" : "采齐了"}，共 ${n.collected || 0} 条 · ${bits.join(" · ")}`;
     } else if (pagerText) {
       text = bits.join(" · ") + "  ·  " + pagerText;
     }
@@ -1510,6 +1536,13 @@
         // 进度类（"还差 N 条"）说的是当时翻到哪儿了，不能当结论里的警告
         if (GD.preview.isProgressText && GD.preview.isProgressText(a.text)) continue;
         if (!result.warnings.includes(a.text)) result.warnings.push(a.text);
+      }
+      // 进度没到"采齐"就进核对：结论只覆盖了已采的那部分，这句话必须跟着结论走。
+      // 它不写成界面上的红字（翻页时红字只会吓人），但报告里不能省。
+      if (pv.progress && pv.progress.level !== "ok") {
+        for (const line of pv.progress.lines || [pv.progress.text]) {
+          if (line && !result.warnings.includes(line)) result.warnings.push(line);
+        }
       }
 
       state.result = result;
