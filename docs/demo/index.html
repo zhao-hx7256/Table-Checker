@@ -71,7 +71,7 @@
   }
 
   /* ---------- 步骤 ---------- */
-  .steps { display: flex; gap: 9px; margin: 10px 0 0; flex-wrap: wrap; }
+  .steps { display: flex; gap: 9px; margin: 11px 0 0; flex-wrap: wrap; }
   .step {
     flex: 1 1 230px; background: var(--card); border: 1px solid var(--line); border-radius: 7px;
     padding: 8px 12px; display: flex; gap: 9px; align-items: center;
@@ -84,7 +84,7 @@
   .step .t { font-size: 13px; font-weight: 500; line-height: 1.5; }
   .step .t em { font-style: normal; color: var(--ink3); font-weight: 400; font-size: 12.3px; }
 
-  .autorun { display: flex; align-items: center; gap: 12px; margin: 13px 0 0; flex-wrap: wrap; }
+  .autorun { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; flex-wrap: wrap; }
   .autorun button {
     height: 31px; padding: 0 15px; border-radius: 6px; cursor: pointer;
     border: 1px solid var(--brand); background: var(--brand); color: #fff;
@@ -205,7 +205,7 @@
   .pill.extra { background: #fff6e8; color: var(--warn); }
   .pill.diff { background: #eef5ff; color: var(--brand); }
 
-  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-top: 34px; align-items: start; }
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-top: 34px; align-items: stretch; }
   .panel {
     background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px;
   }
@@ -282,6 +282,9 @@
       <button id="autoBtn" type="button">一键走完整流程</button>
       <span id="autoNote"></span>
     </div>
+
+    <!-- 三步说明紧贴在一键按钮下面：先看要做什么，再往下就是能动手的地方 -->
+    <div class="steps" id="steps"></div>
   </header>
 
 
@@ -312,8 +315,6 @@
     面板挡住表格时，按住它顶部的标题条可以拖到别处；右上角的扩展图标能收起再展开。
   </p>
 
-  <div class="steps" id="steps"></div>
-
   <section class="answer">
     <h2 id="answerTitle"></h2>
     <p class="sub" id="answerSub"></p>
@@ -333,28 +334,28 @@
 
   <div class="cols">
     <div class="panel">
-      <h3>为什么不用「自动翻页」一句话带过</h3>
+      <h3>为什么不替你点「下一页」</h3>
       <p>
-        这个工具刻意不替人点「下一页」。真实系统里翻页常带筛选条件、排序、甚至权限差异，
-        自动点很容易翻到一个用户没看过的页，然后拿着错的数据下结论。
+        真实系统里翻页常带筛选条件、排序，甚至权限差异。自动点很容易翻到一页你没看过的数据，
+        然后拿着它下结论——结论对了也是碰运气。
       </p>
       <p>
         所以它跟的是人的节奏：你翻，它读；你说翻完了，它才判。代价是要多点两下，
-        收益是结论永远对得上你眼睛看到的东西。
+        换来的是结论永远对得上你眼睛看到的东西。
       </p>
     </div>
     <div class="panel">
-      <h3>演示环境的三个限制</h3>
+      <h3>拿不准的时候，它不替你拍板</h3>
       <ul>
-        <li><b>不联网</b>：卡片类页面的视觉识别要调模型，这里返回「未接入」。</li>
-        <li><b>台账是内置的</b>：真实使用时点「选择台账」上传自己的 xlsx。</li>
-        <li><b>不写回系统</b>：产品从设计上只读，任何情况下都不会替你在系统里改数据。</li>
+        <li><b>没采齐就不放行</b>：页面声明 240 条、你只读了 10 条，按钮会写成「还差 23 页」，逼你把页翻完再下结论。</li>
+        <li><b>两边太像就标「待确认」</b>：分不清是漏录还是改写，它只挂一条待你确认，不硬判成差异。</li>
+        <li><b>读不出来就说读不出来</b>：某块内容没参与比对、或页面不认识，它会明说，不会装作全都读到了。</li>
       </ul>
     </div>
   </div>
 
   <div class="foot">
-    演示用的台账与业务系统页面都是本地文件，不联网、不上传任何数据。
+    演示用的台账与业务系统页面都是本地文件，不联网、不上传任何数据；台账是内置的，真实使用时上传你自己的 xlsx；产品只读，任何情况下都不会写回系统。
   </div>
 </main>
 
