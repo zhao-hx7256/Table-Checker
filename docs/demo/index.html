@@ -275,7 +275,7 @@
     <h1 id="pageTitle">在一个模拟的政务工单系统里，完整走一遍核对</h1>
     <p class="lead" id="pageLead"></p>
     <p class="trust" id="trust">
-      <b>这不是截图，也不是重画的界面。</b>面板加载的是发布包里的同一份 <code>src/*.js</code>（33 个文件，与上架版本一致），
+      <b>这不是截图，也不是重画的界面。</b>面板加载的就是仓库里那份 <code>src/*.js</code>（33 个文件，比商店版本多一处未提审的卡片修复），
       只把浏览器专有的 <code>chrome.storage</code> 换成页面内的内存实现。按 <code>F12</code> 可在面板的影子 DOM 里看到真实节点。
     </p>
     <div class="autorun" id="autorun">
@@ -418,7 +418,7 @@
         "识别、比对、提示文案都跟商店里那份一致——面板上那句「65 处写法不同」，是它当时算出来的，" +
         "不是我事后加的字幕。"
       : "<b>这不是截图，也不是重画的界面。</b>面板加载的是发布包里的同一份 <code>src/*.js</code>" +
-        "（33 个文件，与上架版本一致），只把浏览器专有的 <code>chrome.storage</code> 换成页面内的内存实现。" +
+        "（33 个文件，比商店里的 v0.22.0 多一处未提审的卡片修复），只把浏览器专有的 <code>chrome.storage</code> 换成页面内的内存实现。" +
         "按 <code>F12</code> 可在面板的影子 DOM 里看到真实节点。";
     document.getElementById("navHint").textContent = isVideo
       ? "这段是真实站点上的录屏，不是可以点的页面"
